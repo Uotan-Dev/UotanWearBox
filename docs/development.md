@@ -48,7 +48,20 @@ flutter build windows --release
 
 ### Windows 发布注意
 
-Windows 版本通过 PATH 查找 `adb`。分发时建议将 `adb.exe`、`AdbWinApi.dll`、`AdbWinUsbApi.dll`、`fastboot.exe` 放在 exe 同目录，保证用户未安装 platform-tools 时也能使用。
+Windows 版本通过 PATH 查找 `adb`。运行 `windows/scripts/bundle_platform_tools.ps1` 会下载 Google 官方 platform-tools 到 `windows/platform-tools/`（校验 Google 签名，已加入 `.gitignore`），之后的 `flutter build windows` 会把 `adb.exe`、`AdbWinApi.dll`、`AdbWinUsbApi.dll`、`fastboot.exe` 安装到 exe 同目录，保证用户未安装 platform-tools 时也能使用。
+
+### Microsoft Store（MSIX）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows/scripts/build_msix.ps1
+```
+
+产物为 `build/windows/msix/WearBox.msix`，直接上传到 Partner Center。
+
+- 首次使用前，把 `pubspec.yaml` → `msix_config` 中的 `identity_name`、`publisher`、`publisher_display_name`、`display_name` 改成 Partner Center「产品标识」中的值
+- 以 `--dart-define=MS_STORE=true` 构建：更新检查只提示不跳转下载，隐藏应用中心；只使用随包安装的 adb / fastboot（独立端口 15037，退出时关闭 adb 服务）
+- 包声明 `runFullTrust`（运行 adb / fastboot 需要），提交时需在「受限功能」中说明用途
+- 每次提交前递增 `msix_version`（第四段必须为 0）
 
 ### macOS 发布注意
 
@@ -60,8 +73,8 @@ Windows 版本通过 PATH 查找 `adb`。分发时建议将 `adb.exe`、`AdbWinA
 
 版本号需要在两处同步修改：
 
-1. `pubspec.yaml` 的 `version`，例如 `16.2.0+3`
-2. `lib/home_screen.dart` 中的 `currentVersion`（`double`，例如 `16.2`），用于更新检查比较
+1. `pubspec.yaml` 的 `version`，例如 `17.0.1+10`，以及 `msix_config.msix_version`（例如 `17.0.1.0`）
+2. `lib/home_screen.dart` 中的 `currentVersion`（例如 `'17.0.1'`），用于更新检查比较
 
 ## 更新检查
 

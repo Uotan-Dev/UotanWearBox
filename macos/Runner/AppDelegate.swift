@@ -3,7 +3,7 @@ import FlutterMacOS
 
 @main
 class AppDelegate: FlutterAppDelegate {
-  /// Mac App Store 版 adb 服务使用的端口，与 lib/platform_tools.dart 的 macAppStoreAdbPort 一致
+  /// Mac App Store 版 adb 服务使用的端口，与 lib/platform_tools.dart 的 storeAdbPort 一致
   private static let macAppStoreAdbPort = "15037"
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

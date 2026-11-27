@@ -4,9 +4,10 @@ import 'package:flutter/services.dart';
 
 import 'platform_support.dart';
 
-/// Mac App Store 版的 adb 服务端口。沙盒中的 adb 与用户自行安装的 adb（默认 5037）互不干扰；
-/// 与 macos/Runner/AppDelegate.swift 中退出时 kill-server 使用的端口保持一致
-const String macAppStoreAdbPort = '15037';
+/// 商店版（Mac App Store / Microsoft Store）随 App 打包的 adb 所用的服务端口，
+/// 与用户自行安装的 adb（默认 5037）互不干扰；与退出时 kill-server 使用的端口保持一致
+/// （macos/Runner/AppDelegate.swift、windows/runner/main.cpp）
+const String storeAdbPort = '15037';
 
 /// 解析 adb / fastboot 可执行文件路径。
 ///
@@ -28,11 +29,11 @@ Map<String, String>? toolEnvironment;
 const MethodChannel _channel = MethodChannel('wearbox/platform_tools');
 
 /// 启动时调用：Android 上获取随 APK 打包的工具路径和可写目录；
-/// Mac App Store 版改用独立的 adb 服务端口
+/// Mac App Store / Microsoft Store 版改用独立的 adb 服务端口
 Future<void> initPlatformTools() async {
-  if (isMacAppStoreBuild) {
+  if (isMacAppStoreBuild || isMicrosoftStoreBuild) {
     toolEnvironment = <String, String>{
-      'ANDROID_ADB_SERVER_PORT': macAppStoreAdbPort,
+      'ANDROID_ADB_SERVER_PORT': storeAdbPort,
     };
     return;
   }
@@ -68,6 +69,11 @@ Future<bool> isAndroidFileTransferRunning() async {
 }
 
 String _resolveTool(String name) {
+  // Microsoft Store 版（MSIX）：使用与 exe 同目录、随包安装的 platform-tools，
+  // 不依赖 PATH 中用户自行安装的版本（见 windows/scripts/bundle_platform_tools.ps1）
+  if (isMicrosoftStoreBuild) {
+    return '${File(Platform.resolvedExecutable).parent.path}\\$name.exe';
+  }
   if (!Platform.isMacOS && !Platform.isLinux) {
     return name;
   }

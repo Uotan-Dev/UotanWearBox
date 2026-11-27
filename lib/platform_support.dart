@@ -24,10 +24,18 @@ final bool isPlayStoreBuild =
 final bool isMacAppStoreBuild =
     !kIsWeb && Platform.isMacOS && const bool.fromEnvironment('MAC_APP_STORE');
 
-/// 是否为应用商店分发版本（App Store / Google Play / Mac App Store）。
+/// Microsoft Store 版（以 `--dart-define=MS_STORE=true` 构建并打包为 MSIX，
+/// 见 windows/scripts/build_msix.ps1）
+final bool isMicrosoftStoreBuild =
+    !kIsWeb && Platform.isWindows && const bool.fromEnvironment('MS_STORE');
+
+/// 是否为应用商店分发版本（App Store / Google Play / Mac App Store / Microsoft Store）。
 /// 商店政策不允许绕过商店自行下载更新，也不宜提供未完成的应用中心，这些功能在商店版本中隐藏
-final bool isStoreBuild =
-    !kIsWeb && (Platform.isIOS || isPlayStoreBuild || isMacAppStoreBuild);
+final bool isStoreBuild = !kIsWeb &&
+    (Platform.isIOS ||
+        isPlayStoreBuild ||
+        isMacAppStoreBuild ||
+        isMicrosoftStoreBuild);
 
 /// 是否允许应用自行退出（iOS 不支持也不允许程序主动退出）
 final bool canExitApp = kIsWeb || !Platform.isIOS;

@@ -93,6 +93,24 @@ install(DIRECTORY "${NATIVE_ASSETS_DIR}"
    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
    COMPONENT Runtime)
 
+# Android platform-tools（adb / fastboot）：windows/platform-tools 存在时安装到 exe 同目录。
+# 由 windows/scripts/bundle_platform_tools.ps1 下载并校验 Google 签名；
+# Microsoft Store 版（MSIX）只使用这里随包安装的版本（见 lib/platform_tools.dart）
+set(PLATFORM_TOOLS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/platform-tools")
+if(EXISTS "${PLATFORM_TOOLS_DIR}/adb.exe")
+  install(FILES
+    "${PLATFORM_TOOLS_DIR}/adb.exe"
+    "${PLATFORM_TOOLS_DIR}/AdbWinApi.dll"
+    "${PLATFORM_TOOLS_DIR}/AdbWinUsbApi.dll"
+    "${PLATFORM_TOOLS_DIR}/fastboot.exe"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+  install(FILES "${PLATFORM_TOOLS_DIR}/NOTICE.txt"
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    RENAME "platform-tools-NOTICE.txt"
+    COMPONENT Runtime)
+endif()
+
 # Fully re-copy the assets directory on each build to avoid having stale files
 # from a previous install.
 set(FLUTTER_ASSET_DIR_NAME "flutter_assets")

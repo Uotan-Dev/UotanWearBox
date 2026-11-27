@@ -18,7 +18,7 @@ final ProcessResult result = await runAdb(<String>['devices']);
 
 解析规则：
 
-- **Windows**：直接返回 `adb` / `fastboot`，依赖 PATH（或与程序同目录的 platform-tools）。
+- **Windows**：直接返回 `adb` / `fastboot`，依赖 PATH（或与程序同目录的 platform-tools）。Microsoft Store 版（`MS_STORE`）固定使用 exe 同目录随包安装的 `adb.exe` / `fastboot.exe`，adb 服务端口为 15037，App 退出时由 `windows/runner/main.cpp` 执行 `kill-server`。
 - **macOS / Linux**：从 Finder 等 GUI 方式启动的应用拿不到 shell 的 PATH，因此按以下顺序查找第一个存在的文件：
   1. 应用包内置：`<App>.app/Contents/Resources/platform-tools`
   2. `$ANDROID_HOME/platform-tools`、`$ANDROID_SDK_ROOT/platform-tools`
