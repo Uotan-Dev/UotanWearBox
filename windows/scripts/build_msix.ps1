@@ -33,10 +33,15 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & $Flutter pub get
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+# msix 会把整个 Release 目录打进包，先清空，避免旧版 exe、发布用 zip 等残留文件混入商店包
+$exeDir = Join-Path $Root 'build\windows\x64\runner\Release'
+if (Test-Path $exeDir) {
+  Remove-Item -Recurse -Force $exeDir
+}
+
 & $Dart run msix:create
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-$exeDir = Join-Path $Root 'build\windows\x64\runner\Release'
 if (-not (Test-Path (Join-Path $exeDir 'adb.exe'))) {
   throw "adb.exe was not bundled into $exeDir"
 }

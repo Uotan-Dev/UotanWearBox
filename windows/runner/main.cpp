@@ -10,18 +10,19 @@
 
 namespace {
 
-// Microsoft Store 版 adb 服务使用的端口，与 lib/platform_tools.dart 的 storeAdbPort 一致
+// adb server port used by the Microsoft Store build; must match storeAdbPort
+// in lib/platform_tools.dart.
 constexpr wchar_t kStoreAdbPort[] = L"15037";
 
-// 是否以 MSIX 包形式运行（Microsoft Store 版）
+// Whether the app runs as an MSIX package (Microsoft Store build).
 bool IsPackaged() {
   UINT32 length = 0;
   return ::GetCurrentPackageFullName(&length, nullptr) !=
          APPMODEL_ERROR_NO_PACKAGE;
 }
 
-// Microsoft Store 版退出时关闭随 App 启动的 adb 后台服务，避免 App 退出后
-// 仍有进程常驻并占用 USB 设备
+// Microsoft Store build: stop the bundled adb server on exit so no process
+// keeps running and holding the USB device after the app quits.
 void StopBundledAdbServer() {
   if (!IsPackaged()) {
     return;
