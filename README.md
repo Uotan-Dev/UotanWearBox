@@ -33,7 +33,7 @@
   &nbsp;
  <a href="https://play.google.com/store/apps/details?id=com.gnayoah.wearbox"> <img height="40" alt="Google Play" src="https://github.com/user-attachments/assets/551d31e5-fa20-47ef-807a-97472977d15d" /></a>
   &nbsp;
-  <a href="https://get.microsoft.com/installer/download?referrer=appbadge"><img height="40" alt="Microsoft Store" src="https://get.microsoft.com/images/zh-cn%20dark.svg" /></a>
+  <a href="https://apps.microsoft.com/detail/9NGDMHM3QPRP?referrer=appbadge&mode=full" target="_blank"  rel="noopener noreferrer"><img height="40" alt="Microsoft Store" src="https://get.microsoft.com/images/zh-cn%20dark.svg" /></a>
 </p>
 
 
