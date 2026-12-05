@@ -145,7 +145,16 @@ jobs:
               apt-get update
               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
                 ca-certificates curl git unzip xz-utils file \
-                clang cmake ninja-build pkg-config libgtk-3-dev g++
+                clang cmake ninja-build pkg-config libgtk-3-dev g++ \
+                libunwind8
+              # 社区构建的 Dart / 引擎链接了额外的系统库，先一次性列出缺失项
+              missing=0
+              for f in /opt/flutter/bin/cache/dart-sdk/bin/dart \
+                  /opt/flutter/bin/cache/artifacts/engine/linux-riscv64-release/*; do
+                [ -f "$f" ] && file "$f" | grep -q ELF || continue
+                if ldd "$f" | grep "not found"; then echo "^ $f"; missing=1; fi
+              done
+              [ "$missing" = 0 ]
               export PATH="/opt/flutter/bin:$PATH"
               git config --global --add safe.directory "*"
               flutter config --no-analytics --enable-linux-desktop --enable-riscv64
