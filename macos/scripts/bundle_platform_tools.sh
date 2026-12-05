@@ -37,24 +37,23 @@ if [ -z "$TARGET_BUILD_DIR" ] || [ -z "$UNLOCALIZED_RESOURCES_FOLDER_PATH" ]; th
 fi
 
 DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/platform-tools"
-mkdir -p "$DEST"
-for f in $FILES; do
-  # ditto 会保留 Google 原有的代码签名
-  ditto "$CACHE_DIR/$f" "$DEST/$f"
-done
-echo "Bundled platform-tools into $DEST"
 
 # Mac App Store 版（WEARBOX_MAC_APP_STORE=YES，见 build_mac_app_store.sh）：
-# 包内可执行文件须由本团队签名并带沙盒继承 entitlement，替换 Google 原有签名
+# 不打包 Google 的 adb / fastboot（其静态链接的 libunwind 引用了非公开 API
+# _dyld_find_unwind_sections，审核拒收），ADB 与 fastboot 由 App 内的 Dart 实现直接通过 USB 完成
 if [ "$WEARBOX_MAC_APP_STORE" = "YES" ]; then
-  IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY:-$CODE_SIGN_IDENTITY}"
-  for bin in adb fastboot; do
-    codesign --force --sign "$IDENTITY" --timestamp=none \
-      --identifier "com.gnayoah.wearbox.$bin" \
-      --entitlements "$SRCROOT/Runner/MacAppStoreHelper.entitlements" \
-      "$DEST/$bin"
+  rm -rf "$DEST"
+  echo "Mac App Store build: platform-tools are not bundled"
+else
+  mkdir -p "$DEST"
+  for f in $FILES; do
+    # ditto 会保留 Google 原有的代码签名
+    ditto "$CACHE_DIR/$f" "$DEST/$f"
   done
-  echo "Signed platform-tools for the Mac App Store with $IDENTITY"
+  echo "Bundled platform-tools into $DEST"
+fi
+
+if [ "$WEARBOX_MAC_APP_STORE" = "YES" ]; then
 
   # 插件（Swift Package）的资源包只含隐私清单等资源、没有可执行文件，但构建时被单独签了开发证书；
   # 导出时 Xcode 不会为 Resources 下的资源包重签发布证书，导致 App Store 报 ITMS-90284。

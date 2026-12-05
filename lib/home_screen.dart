@@ -16,6 +16,7 @@ import 'page2.dart';
 import 'page3.dart';
 import 'page_transition.dart';
 import 'platform_support.dart';
+import 'adb_runner.dart';
 import 'platform_tools.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -99,17 +100,29 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
     if (_androidFileTransferWarningShown && !force) {
       return;
     }
-    if (!await isAndroidFileTransferRunning() || !mounted) {
+    final l10n = context.l10n;
+    final String title;
+    final String message;
+    if (await isAndroidFileTransferRunning()) {
+      title = l10n.androidFileTransferRunningTitle;
+      message = l10n.androidFileTransferRunningMessage;
+    } else if (force && adbInProcess && adbHost.lastUsbBusyMessage != null) {
+      // Mac App Store 版直接打开手表的 USB 接口，被其他程序（如自行运行的 adb）占用时无法连接
+      title = l10n.usbDeviceBusyTitle;
+      message = l10n.usbDeviceBusyMessage;
+    } else {
+      return;
+    }
+    if (!mounted) {
       return;
     }
     _androidFileTransferWarningShown = true;
-    final l10n = context.l10n;
     await showMiuixDialog<void>(
       context: context,
       builder: (context) => MiuixAlertDialog(
         backgroundColor: context.palette.surface,
-        title: Text(l10n.androidFileTransferRunningTitle),
-        content: Text(l10n.androidFileTransferRunningMessage),
+        title: Text(title),
+        content: Text(message),
         actions: [
           MiuixDialogButton(
             onPressed: () => Navigator.of(context).pop(),

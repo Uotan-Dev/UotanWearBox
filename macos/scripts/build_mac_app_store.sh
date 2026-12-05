@@ -2,10 +2,11 @@
 # 构建 Mac App Store 版（App 沙盒）并导出可上传的 .pkg。
 #
 # 与官网版的区别：
-#   - Dart：--dart-define=MAC_APP_STORE=true（隐藏应用内更新下载与应用中心，只使用包内 adb，
-#     adb 服务使用独立端口，导出默认保存到「下载」）
-#   - 签名：Runner/MacAppStore.entitlements（开启沙盒），包内 adb / fastboot 以
-#     Runner/MacAppStoreHelper.entitlements 重新签名（见 bundle_platform_tools.sh）
+#   - Dart：--dart-define=MAC_APP_STORE=true（隐藏应用内更新下载与应用中心，
+#     使用 App 内的 ADB / fastboot 实现，导出默认保存到「下载」）
+#   - 签名：Runner/MacAppStore.entitlements（开启沙盒）
+#   - 不打包 adb / fastboot 可执行文件，ADB 与 fastboot 由 Dart 通过 USB 直接实现
+#     （lib/usb、lib/adb、lib/fastboot；见 bundle_platform_tools.sh）
 #
 # 用法（在仓库根目录）：
 #   macos/scripts/build_mac_app_store.sh            归档并导出 build/macos/mas/export/*.pkg

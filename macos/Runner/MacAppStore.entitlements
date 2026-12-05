@@ -11,10 +11,7 @@
 	<!-- 无线 ADB 连接手表、检查更新 -->
 	<key>com.apple.security.network.client</key>
 	<true/>
-	<!-- 随 App 打包的 adb 会在本机回环地址上启动 adb 服务 -->
-	<key>com.apple.security.network.server</key>
-	<true/>
-	<!-- USB 连接手表（adb / fastboot） -->
+	<!-- 通过 USB 连接手表：App 内直接与手表的 ADB / fastboot 接口通信（IOUSBHost） -->
 	<key>com.apple.security.device.usb</key>
 	<true/>
 	<!-- 用户通过打开 / 保存面板选择的文件（安装 APK、上传文件、选择导出位置） -->

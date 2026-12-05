@@ -1255,6 +1255,18 @@ abstract class AppLocalizations {
   /// **'Android File Transfer is running. It takes over Android devices connected via USB, so your watch can\'t be detected.\nPlease quit Android File Transfer (including Android File Transfer Agent in the menu bar), then unplug and reconnect the cable.'**
   String get androidFileTransferRunningMessage;
 
+  /// No description provided for @usbDeviceBusyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please quit the program using your watch'**
+  String get usbDeviceBusyTitle;
+
+  /// No description provided for @usbDeviceBusyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your watch is connected via USB but is in use by another program (for example an adb server you run yourself, or Android File Transfer).\nPlease quit it (for your own adb, run adb kill-server in Terminal), then unplug and reconnect the cable.'**
+  String get usbDeviceBusyMessage;
+
   /// No description provided for @buttonPageTitle.
   ///
   /// In en, this message translates to:
@@ -3478,7 +3490,7 @@ abstract class AppLocalizations {
   /// No description provided for @wirelessIosHint.
   ///
   /// In en, this message translates to:
-  /// **'This version connects to the watch via network ADB: enable \"ADB debugging (network)\" in the watch\'s developer options, or run adb tcpip 5555 from a computer first, then enter the watch\'s IP address and port (default 5555). The phone and watch must be on the same Wi‑Fi; tap \"Allow\" on the watch the first time. Pairing-code \"Wireless debugging\" (Android 11+) is not supported yet.'**
+  /// **'This version connects to the watch via network ADB: enable \"ADB debugging (network)\" in the watch\'s developer options, or run adb tcpip 5555 from a computer first, then enter the watch\'s IP address and port (default 5555). This device and the watch must be on the same Wi‑Fi; tap \"Allow\" on the watch the first time. Pairing-code \"Wireless debugging\" (Android 11+) is not supported yet.'**
   String get wirelessIosHint;
 
   /// No description provided for @wirelessConnecting.

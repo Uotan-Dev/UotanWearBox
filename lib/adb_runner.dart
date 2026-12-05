@@ -1,24 +1,38 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adb/adb_host.dart';
+import 'fastboot/fastboot_client.dart';
 import 'platform_support.dart';
 import 'platform_tools.dart';
 
-/// 是否使用进程内的 Dart ADB 实现：iOS 沙盒禁止创建子进程，无法运行 adb 可执行文件；
-/// Android（Google Play 版）同样不打包 adb / fastboot 可执行文件（其未按 16 KB 页对齐，商店拒收）。
-/// Mac App Store 版仍运行随 App 打包的 adb（沙盒允许执行包内的辅助程序）
-final bool adbInProcess = Platform.isIOS || Platform.isAndroid;
+/// 是否使用进程内的 Dart ADB 实现：
+/// - iOS 沙盒禁止创建子进程，无法运行 adb 可执行文件；
+/// - Android（Google Play 版）不打包 adb / fastboot 可执行文件（其未按 16 KB 页对齐，商店拒收）；
+/// - Mac App Store 版不打包 Google 的 adb / fastboot（其静态链接的 libunwind 引用了
+///   非公开 API，审核拒收），改由 Dart 通过 USB（lib/usb）或网络直接与设备通信。
+final bool adbInProcess =
+    Platform.isIOS || Platform.isAndroid || isMacAppStoreBuild;
 
-/// 是否支持 fastboot（需要 fastboot 可执行文件，商店版本不提供）
-final bool fastbootSupported = !adbInProcess;
+/// fastboot 是否由进程内的 Dart 实现通过 USB 完成（Mac App Store 版）
+final bool fastbootInProcess = isMacAppStoreBuild;
+
+/// 是否支持 fastboot（iOS 与 Android 无法通过 USB 连接设备，不提供）
+final bool fastbootSupported = !adbInProcess || fastbootInProcess;
 
 AdbHost? _host;
 
-AdbHost get adbHost => _host ??= AdbHost(_PrefsAdbHostStore());
+AdbHost get adbHost => _host ??= AdbHost(
+      _PrefsAdbHostStore(),
+      keyComment: Platform.isMacOS
+          ? 'WearBox@Mac'
+          : (Platform.isAndroid ? 'WearBox@Android' : 'WearBox@iOS'),
+      usb: isMacAppStoreBuild,
+    );
 
 /// 执行一条 adb 命令。
 ///
@@ -31,12 +45,32 @@ Future<ProcessResult> runAdb(List<String> args) {
   return Process.run(adbPath, args, environment: toolEnvironment);
 }
 
-/// 执行一条 fastboot 命令（商店版本直接返回失败）
+/// 执行一条 fastboot 命令（不支持的平台直接返回失败）
 Future<ProcessResult> runFastboot(List<String> args) async {
   if (!fastbootSupported) {
     return ProcessResult(0, 1, '', 'fastboot is not supported on this platform');
   }
+  if (fastbootInProcess) {
+    return FastbootClient.run(args);
+  }
   return Process.run(fastbootPath, args, environment: toolEnvironment);
+}
+
+/// 执行一条 fastboot 命令并实时回传输出，返回退出码（刷机工具页使用）
+Future<int> runFastbootStreaming(
+    List<String> args, void Function(String text) onOutput) async {
+  if (fastbootInProcess) {
+    return (await FastbootClient.run(args, onOutput: onOutput)).exitCode;
+  }
+  final Process process =
+      await Process.start(fastbootPath, args, environment: toolEnvironment);
+  final Future<void> out =
+      process.stdout.transform(utf8.decoder).forEach(onOutput);
+  final Future<void> err =
+      process.stderr.transform(utf8.decoder).forEach(onOutput);
+  final int code = await process.exitCode;
+  await Future.wait(<Future<void>>[out, err]);
+  return code;
 }
 
 String? _iosDocumentsPath;

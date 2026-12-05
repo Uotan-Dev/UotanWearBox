@@ -3,24 +3,79 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../usb/usb_transport.dart';
 import 'adb_key.dart';
 import 'adb_protocol.dart';
 
 enum AdbConnectionState { connecting, authorizing, unauthorized, device, offline }
 
-/// 一条到设备 adbd 的 TCP 连接（相当于桌面 adb server 中的一个 transport）。
-///
-/// 只支持传统的无加密 TCP 调试（`adb tcpip 5555` / 「ADB 调试 - 网络」），
-/// Android 11+ 的「无线调试」需要先配对再走 TLS，暂不支持。
-class AdbConnection {
-  AdbConnection._(this.host, this.port, this._socket, this._key);
+/// 底层传输：TCP（网络调试）或 USB（macOS，见 lib/usb/usb_transport.dart）
+abstract class _AdbTransport {
+  Stream<Uint8List> get input;
+  void send(AdbMessage message, void Function(Object error) onError);
+  void destroy();
+}
 
-  final String host;
-  final int port;
+class _TcpTransport implements _AdbTransport {
+  _TcpTransport(this._socket);
+
   final Socket _socket;
-  final AdbKey _key;
 
-  String get serial => '$host:$port';
+  @override
+  Stream<Uint8List> get input => _socket;
+
+  @override
+  void send(AdbMessage message, void Function(Object error) onError) {
+    try {
+      _socket.add(message.encode());
+    } catch (e) {
+      onError(e);
+    }
+  }
+
+  @override
+  void destroy() => _socket.destroy();
+}
+
+class _UsbTransport implements _AdbTransport {
+  _UsbTransport(this._channel);
+
+  final UsbChannel _channel;
+
+  @override
+  Stream<Uint8List> get input => _channel.input;
+
+  @override
+  void send(AdbMessage message, void Function(Object error) onError) {
+    // 与 adb 自身的 USB 实现一致：消息头与负载分两次传输
+    final Uint8List encoded = message.encode();
+    _channel
+        .write(Uint8List.sublistView(encoded, 0, adbHeaderLength))
+        .catchError(onError);
+    if (encoded.length > adbHeaderLength) {
+      _channel
+          .write(Uint8List.sublistView(encoded, adbHeaderLength))
+          .catchError(onError);
+    }
+  }
+
+  @override
+  void destroy() => _channel.close();
+}
+
+/// 一条到设备 adbd 的连接（相当于桌面 adb server 中的一个 transport）。
+///
+/// 网络调试只支持传统的无加密 TCP 调试（`adb tcpip 5555` / 「ADB 调试 - 网络」），
+/// Android 11+ 的「无线调试」需要先配对再走 TLS，暂不支持。
+/// macOS（Mac App Store 版）另支持 USB 连接。
+class AdbConnection {
+  AdbConnection._(this.serial, this._transport, this._key, {this.isUsb = false});
+
+  /// 设备序列号：网络连接为 host:port，USB 连接为设备的 USB 序列号
+  final String serial;
+  final bool isUsb;
+  final _AdbTransport _transport;
+  final AdbKey _key;
 
   AdbConnectionState _state = AdbConnectionState.connecting;
   AdbConnectionState get state => _state;
@@ -57,7 +112,23 @@ class AdbConnection {
   }) async {
     final Socket socket = await Socket.connect(host, port, timeout: timeout);
     socket.setOption(SocketOption.tcpNoDelay, true);
-    final AdbConnection connection = AdbConnection._(host, port, socket, key)
+    final AdbConnection connection =
+        AdbConnection._('$host:$port', _TcpTransport(socket), key)
+          .._keyComment = keyComment;
+    connection._start();
+    return connection;
+  }
+
+  /// 在已打开的 USB ADB 接口上建立连接
+  static AdbConnection connectUsb(
+    UsbChannel channel,
+    String serial,
+    AdbKey key, {
+    String keyComment = 'WearBox@iOS',
+  }) {
+    final AdbConnection connection = AdbConnection._(
+        serial, _UsbTransport(channel), key,
+        isUsb: true)
       .._keyComment = keyComment;
     connection._start();
     return connection;
@@ -66,7 +137,7 @@ class AdbConnection {
   String _keyComment = 'WearBox@iOS';
 
   void _start() {
-    _subscription = _socket.listen(
+    _subscription = _transport.input.listen(
       _onData,
       onError: (Object error) => _shutdown(error.toString()),
       onDone: () => _shutdown('设备已断开连接'),
@@ -170,11 +241,7 @@ class AdbConnection {
     if (isClosed) {
       return;
     }
-    try {
-      _socket.add(message.encode());
-    } catch (e) {
-      _shutdown(e.toString());
-    }
+    _transport.send(message, (Object e) => _shutdown(e.toString()));
   }
 
   void _shutdown(String reason) {
@@ -192,7 +259,7 @@ class AdbConnection {
       _online.future.catchError((Object _) {});
     }
     _subscription?.cancel();
-    _socket.destroy();
+    _transport.destroy();
     _closed.complete();
     onStateChanged?.call(this);
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../usb/usb_transport.dart';
 import 'adb_connection.dart';
 import 'adb_key.dart';
 import 'adb_protocol.dart';
@@ -14,13 +15,22 @@ abstract class AdbHostStore {
   Future<void> saveTargets(List<String> targets);
 }
 
-/// 进程内的 adb「服务端」：在无法启动子进程的平台（iOS）上
-/// 直接通过 TCP 与设备 adbd 通信，并模拟 adb 命令行的输入输出。
+/// 进程内的 adb「服务端」：在不能运行 adb 可执行文件的平台（iOS、商店版）上
+/// 直接通过 TCP（以及 macOS 上的 USB）与设备 adbd 通信，并模拟 adb 命令行的输入输出。
 class AdbHost {
-  AdbHost(this._store, {this.keyComment = 'WearBox@iOS'});
+  AdbHost(this._store, {this.keyComment = 'WearBox@iOS', this.usb = false});
 
   final AdbHostStore _store;
   final String keyComment;
+
+  /// 是否自动连接 USB 连接的设备（macOS，见 lib/usb/usb_transport.dart）
+  final bool usb;
+
+  /// 正在打开的 USB 接口（按 IORegistry ID）
+  final Set<int> _usbOpening = <int>{};
+
+  /// 最近一次因被其他程序占用而无法打开的 USB 设备
+  String? lastUsbBusyMessage;
 
   final Map<String, AdbConnection> _connections = <String, AdbConnection>{};
   final Map<String, Future<AdbConnection>> _connecting =
@@ -157,7 +167,7 @@ class AdbHost {
     try {
       switch (command) {
         case 'devices':
-          return _devices();
+          return await _devices();
         case 'connect':
           return await _connectCommand(args);
         case 'disconnect':
@@ -237,8 +247,60 @@ class AdbHost {
     return ready.isNotEmpty ? ready.first : all.first;
   }
 
-  ProcessResult _devices() {
+  /// 连接新插入的 USB 设备；新设备最多等待片刻，让本次查询就能列出
+  Future<void> _attachUsbDevices() async {
+    final List<UsbInterfaceInfo> interfaces;
+    try {
+      interfaces = await UsbTransport.list(UsbProtocol.adb);
+    } catch (_) {
+      return;
+    }
+    final List<Future<void>> pending = <Future<void>>[];
+    for (final UsbInterfaceInfo info in interfaces) {
+      final String serial =
+          info.serial.isNotEmpty ? info.serial : 'usb-${info.id}';
+      final AdbConnection? existing = _connections[serial];
+      if ((existing != null && !existing.isClosed) ||
+          _usbOpening.contains(info.id)) {
+        continue;
+      }
+      _usbOpening.add(info.id);
+      pending.add(() async {
+        try {
+          final AdbKey key = await ensureKey();
+          final UsbChannel channel =
+              await UsbTransport.open(info.id, UsbProtocol.adb);
+          final AdbConnection connection = AdbConnection.connectUsb(
+              channel, serial, key,
+              keyComment: keyComment);
+          _connections[serial] = connection;
+          lastUsbBusyMessage = null;
+          unawaited(connection.closed.then((_) {
+            if (identical(_connections[serial], connection)) {
+              _connections.remove(serial);
+            }
+          }));
+          // 已授权的设备很快就会就绪；未授权时手表上会弹出确认框，保持连接等待用户允许
+          await connection.online
+              .timeout(const Duration(seconds: 2))
+              .catchError((Object _) {});
+        } on UsbBusyException catch (e) {
+          lastUsbBusyMessage = e.message;
+        } catch (_) {
+          // 设备拔出等情况，下次查询时重试
+        } finally {
+          _usbOpening.remove(info.id);
+        }
+      }());
+    }
+    await Future.wait(pending);
+  }
+
+  Future<ProcessResult> _devices() async {
     unawaited(reconnectKnownTargets());
+    if (usb) {
+      await _attachUsbDevices();
+    }
     final StringBuffer out = StringBuffer('List of devices attached\n');
     for (final AdbConnection c in _connections.values) {
       if (c.isClosed) {
@@ -290,10 +352,13 @@ class AdbHost {
   Future<ProcessResult> _disconnectCommand(List<String> args) async {
     await _loadTargets();
     if (args.isEmpty) {
+      // 与桌面 adb 一致：只断开网络连接，USB 设备保持连接
       for (final AdbConnection c in _connections.values.toList()) {
-        await c.close();
+        if (!c.isUsb) {
+          _connections.remove(c.serial);
+          await c.close();
+        }
       }
-      _connections.clear();
       _knownTargets.clear();
       await _store.saveTargets(<String>[]);
       return _result(0, 'disconnected everything\n', '');

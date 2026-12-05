@@ -3,9 +3,7 @@ import '../miuix_titled_page.dart';
 import '../platform_support.dart';
 import '../app_theme.dart';
 import 'package:watch_assistant/l10n/l10n.dart';
-import 'dart:convert';
 import '../adb_runner.dart';
-import '../platform_tools.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -736,12 +734,7 @@ class _FlashToolPageState extends State<FlashToolPage> {
     _addLog('> fastboot ${args.join(' ')}');
 
     try {
-      final Process process =
-          await Process.start(fastbootPath, args, environment: toolEnvironment);
-      process.stdout.transform(utf8.decoder).listen(_appendProcessLog);
-      process.stderr.transform(utf8.decoder).listen(_appendProcessLog);
-
-      final int code = await process.exitCode;
+      final int code = await runFastbootStreaming(args, _appendProcessLog);
       if (code == 0) {
         _addLog(context.l10n.flashLogDone(actionLabel));
       } else {

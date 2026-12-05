@@ -4,9 +4,9 @@ import 'package:flutter/services.dart';
 
 import 'platform_support.dart';
 
-/// 商店版（Mac App Store / Microsoft Store）随 App 打包的 adb 所用的服务端口，
+/// Microsoft Store 版随 App 打包的 adb 所用的服务端口，
 /// 与用户自行安装的 adb（默认 5037）互不干扰；与退出时 kill-server 使用的端口保持一致
-/// （macos/Runner/AppDelegate.swift、windows/runner/main.cpp）
+/// （windows/runner/main.cpp）。Mac App Store 版不打包 adb（见 adb_runner.dart 的 adbInProcess）
 const String storeAdbPort = '15037';
 
 /// 解析 adb / fastboot 可执行文件路径。
@@ -24,9 +24,9 @@ Map<String, String>? toolEnvironment;
 
 const MethodChannel _channel = MethodChannel('wearbox/platform_tools');
 
-/// 启动时调用：Mac App Store / Microsoft Store 版改用独立的 adb 服务端口
+/// 启动时调用：Microsoft Store 版改用独立的 adb 服务端口
 Future<void> initPlatformTools() async {
-  if (isMacAppStoreBuild || isMicrosoftStoreBuild) {
+  if (isMicrosoftStoreBuild) {
     toolEnvironment = <String, String>{
       'ANDROID_ADB_SERVER_PORT': storeAdbPort,
     };
@@ -64,11 +64,6 @@ String _resolveTool(String name) {
   final String bundled = Platform.isLinux
       ? '${exeDir.path}/platform-tools'
       : '${exeDir.parent.path}/Resources/platform-tools';
-  // App 沙盒只允许执行包内的程序，Mac App Store 版不查找系统中安装的 adb
-  if (isMacAppStoreBuild) {
-    return '$bundled/$name';
-  }
-
   final Map<String, String> env = Platform.environment;
   final String home = env['HOME'] ?? '';
   final List<String> dirs = <String>[

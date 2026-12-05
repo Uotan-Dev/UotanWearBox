@@ -644,6 +644,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get androidFileTransferRunningMessage => 'Android File Transfer が実行中です。USB で接続された Android デバイスを占有するため、ウォッチを検出できません。\nAndroid File Transfer（メニューバーの Android File Transfer Agent を含む）を終了してから、ケーブルを抜き差ししてください。';
 
   @override
+  String get usbDeviceBusyTitle => 'ウォッチを使用しているプログラムを終了してください';
+
+  @override
+  String get usbDeviceBusyMessage => 'ウォッチは USB で接続されていますが、別のプログラム（自分で起動した adb や Android File Transfer など）が使用中です。\nそのプログラムを終了してから（自分でインストールした adb はターミナルで adb kill-server を実行）、ケーブルを抜き差ししてください。';
+
+  @override
   String get buttonPageTitle => 'キー操作シミュレーター';
 
   @override
@@ -1910,7 +1916,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get wirelessIosHint => 'このバージョンではネットワーク ADB でウォッチに接続します。ウォッチの開発者向けオプションで「ADB デバッグ（ネットワーク）」を有効にするか、先に PC で adb tcpip 5555 を実行してから、ウォッチの IP アドレスとポート（既定 5555）を入力してください。スマートフォンとウォッチは同じ Wi‑Fi に接続し、初回はウォッチで「許可」をタップしてください。Android 11 以降のペア設定コード方式の「ワイヤレス デバッグ」には未対応です。';
+  String get wirelessIosHint => 'このバージョンではネットワーク ADB でウォッチに接続します。ウォッチの開発者向けオプションで「ADB デバッグ（ネットワーク）」を有効にするか、先に PC で adb tcpip 5555 を実行してから、ウォッチの IP アドレスとポート（既定 5555）を入力してください。このデバイスとウォッチは同じ Wi‑Fi に接続し、初回はウォッチで「許可」をタップしてください。Android 11 以降のペア設定コード方式の「ワイヤレス デバッグ」には未対応です。';
 
   @override
   String get wirelessConnecting => '接続中… 初回はウォッチでデバッグを許可してください';

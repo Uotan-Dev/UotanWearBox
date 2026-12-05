@@ -644,6 +644,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get androidFileTransferRunningMessage => '检测到 Android File Transfer 正在运行。它会占用通过 USB 连接的安卓设备，导致无法识别手表。\n请退出 Android File Transfer（包括菜单栏中的 Android File Transfer Agent），然后重新插拔数据线。';
 
   @override
+  String get usbDeviceBusyTitle => '请先退出占用手表的程序';
+
+  @override
+  String get usbDeviceBusyMessage => '手表已通过 USB 连接，但正被其他程序占用（例如电脑上自行运行的 adb，或 Android File Transfer）。\n请退出这些程序（自行安装的 adb 可在终端执行 adb kill-server），然后重新插拔数据线。';
+
+  @override
   String get buttonPageTitle => '按键模拟';
 
   @override
@@ -1910,7 +1916,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get wirelessIosHint => '本版本通过网络 ADB 连接手表：请在手表开发者选项中开启「ADB 调试（网络）」，或先用电脑执行 adb tcpip 5555，然后填写手表的 IP 地址和端口（默认 5555）。手机与手表需连接同一 Wi‑Fi，首次连接需在手表上点击「允许」。暂不支持 Android 11+「无线调试」的配对码方式。';
+  String get wirelessIosHint => '本版本通过网络 ADB 连接手表：请在手表开发者选项中开启「ADB 调试（网络）」，或先用电脑执行 adb tcpip 5555，然后填写手表的 IP 地址和端口（默认 5555）。本设备与手表需连接同一 Wi‑Fi，首次连接需在手表上点击「允许」。暂不支持 Android 11+「无线调试」的配对码方式。';
 
   @override
   String get wirelessConnecting => '正在连接…首次连接请在手表上允许调试';

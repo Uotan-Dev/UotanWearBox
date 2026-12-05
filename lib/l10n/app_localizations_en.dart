@@ -644,6 +644,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get androidFileTransferRunningMessage => 'Android File Transfer is running. It takes over Android devices connected via USB, so your watch can\'t be detected.\nPlease quit Android File Transfer (including Android File Transfer Agent in the menu bar), then unplug and reconnect the cable.';
 
   @override
+  String get usbDeviceBusyTitle => 'Please quit the program using your watch';
+
+  @override
+  String get usbDeviceBusyMessage => 'Your watch is connected via USB but is in use by another program (for example an adb server you run yourself, or Android File Transfer).\nPlease quit it (for your own adb, run adb kill-server in Terminal), then unplug and reconnect the cable.';
+
+  @override
   String get buttonPageTitle => 'Button simulation';
 
   @override
@@ -1910,7 +1916,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get wirelessIosHint => 'This version connects to the watch via network ADB: enable \"ADB debugging (network)\" in the watch\'s developer options, or run adb tcpip 5555 from a computer first, then enter the watch\'s IP address and port (default 5555). The phone and watch must be on the same Wi‑Fi; tap \"Allow\" on the watch the first time. Pairing-code \"Wireless debugging\" (Android 11+) is not supported yet.';
+  String get wirelessIosHint => 'This version connects to the watch via network ADB: enable \"ADB debugging (network)\" in the watch\'s developer options, or run adb tcpip 5555 from a computer first, then enter the watch\'s IP address and port (default 5555). This device and the watch must be on the same Wi‑Fi; tap \"Allow\" on the watch the first time. Pairing-code \"Wireless debugging\" (Android 11+) is not supported yet.';
 
   @override
   String get wirelessConnecting => 'Connecting… allow debugging on the watch if prompted';
