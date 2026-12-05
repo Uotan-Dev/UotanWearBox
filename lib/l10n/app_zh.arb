@@ -336,6 +336,8 @@
   "androidFileTransferRunningMessage": "检测到 Android File Transfer 正在运行。它会占用通过 USB 连接的安卓设备，导致无法识别手表。\n请退出 Android File Transfer（包括菜单栏中的 Android File Transfer Agent），然后重新插拔数据线。",
   "usbDeviceBusyTitle": "请先退出占用手表的程序",
   "usbDeviceBusyMessage": "手表已通过 USB 连接，但正被其他程序占用（例如电脑上自行运行的 adb，或 Android File Transfer）。\n请退出这些程序（自行安装的 adb 可在终端执行 adb kill-server），然后重新插拔数据线。",
+  "otherAdbServerRunningTitle": "检测到其他 adb 服务",
+  "otherAdbServerRunningMessage": "电脑上正在运行其他 adb 服务（例如 Android Studio、scrcpy 或自行安装的 adb）。同一时间只有一个 adb 服务能使用通过 USB 连接的手表，它可能导致本应用识别不到手表。\n如果识别不到手表，请关闭这些程序（自行安装的 adb 可在命令行执行 adb kill-server），然后重新插拔数据线。",
   "buttonPageTitle": "按键模拟",
   "buttonSendKeySuccess": "成功发送按键事件：{keycode}",
   "@buttonSendKeySuccess": {

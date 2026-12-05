@@ -650,6 +650,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usbDeviceBusyMessage => 'Your watch is connected via USB but is in use by another program (for example an adb server you run yourself, or Android File Transfer).\nPlease quit it (for your own adb, run adb kill-server in Terminal), then unplug and reconnect the cable.';
 
   @override
+  String get otherAdbServerRunningTitle => 'Another adb server is running';
+
+  @override
+  String get otherAdbServerRunningMessage => 'Another adb server is running on this PC (for example Android Studio, scrcpy, or an adb you installed yourself). Only one adb server can use a watch connected via USB at a time, so this app may not detect your watch.\nIf your watch isn\'t detected, please quit those programs (for your own adb, run adb kill-server in a command prompt), then unplug and reconnect the cable.';
+
+  @override
   String get buttonPageTitle => 'Button simulation';
 
   @override

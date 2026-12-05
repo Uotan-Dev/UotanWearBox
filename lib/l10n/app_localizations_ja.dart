@@ -650,6 +650,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get usbDeviceBusyMessage => 'ウォッチは USB で接続されていますが、別のプログラム（自分で起動した adb や Android File Transfer など）が使用中です。\nそのプログラムを終了してから（自分でインストールした adb はターミナルで adb kill-server を実行）、ケーブルを抜き差ししてください。';
 
   @override
+  String get otherAdbServerRunningTitle => '別の adb サーバーが実行中です';
+
+  @override
+  String get otherAdbServerRunningMessage => 'この PC で別の adb サーバー（Android Studio、scrcpy、自分でインストールした adb など）が実行中です。USB で接続されたウォッチを同時に使用できる adb サーバーは 1 つだけのため、このアプリでウォッチを検出できない場合があります。\nウォッチが検出されない場合は、それらのプログラムを終了してから（自分でインストールした adb はコマンドプロンプトで adb kill-server を実行）、ケーブルを抜き差ししてください。';
+
+  @override
   String get buttonPageTitle => 'キー操作シミュレーター';
 
   @override

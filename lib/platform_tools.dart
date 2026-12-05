@@ -48,6 +48,55 @@ Future<bool> isAndroidFileTransferRunning() async {
   }
 }
 
+/// Windows：电脑上是否有其他 adb 服务在运行（Android Studio、scrcpy、自行安装的 adb 等，
+/// 默认端口 5037，或用户环境变量 ANDROID_ADB_SERVER_PORT 指定的端口）。
+/// 同一时间只有一个 adb 服务能占用 USB 连接的手表，它会导致随包的 adb 识别不到设备。
+/// 只用于提示用户，不会结束该服务
+Future<bool> isOtherAdbServerRunning() async {
+  if (!isMicrosoftStoreBuild) {
+    return false;
+  }
+  final Set<int> ports = <int>{5037};
+  final int? envPort =
+      int.tryParse(Platform.environment['ANDROID_ADB_SERVER_PORT'] ?? '');
+  if (envPort != null && envPort > 0 && envPort < 65536) {
+    ports.add(envPort);
+  }
+  ports.remove(int.parse(storeAdbPort));
+  for (final int port in ports) {
+    if (await _isAdbServerListening(port)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// 向本机端口发送 adb 的 host:version 请求，回复 OKAY 即为 adb 服务
+Future<bool> _isAdbServerListening(int port) async {
+  Socket? socket;
+  try {
+    socket = await Socket.connect(InternetAddress.loopbackIPv4, port,
+        timeout: const Duration(milliseconds: 500));
+    const String request = 'host:version';
+    socket.write(
+        '${request.length.toRadixString(16).padLeft(4, '0')}$request');
+    await socket.flush();
+    final List<int> reply = <int>[];
+    await for (final List<int> chunk
+        in socket.timeout(const Duration(seconds: 1))) {
+      reply.addAll(chunk);
+      if (reply.length >= 4) {
+        break;
+      }
+    }
+    return reply.length >= 4 && String.fromCharCodes(reply.take(4)) == 'OKAY';
+  } catch (_) {
+    return false;
+  } finally {
+    socket?.destroy();
+  }
+}
+
 String _resolveTool(String name) {
   // Windows（只发布 Microsoft Store 版）：使用与 exe 同目录、随包安装的 platform-tools，
   // 不依赖 PATH 中用户自行安装的版本（见 windows/scripts/bundle_platform_tools.ps1）

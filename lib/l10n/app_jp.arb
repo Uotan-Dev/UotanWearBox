@@ -336,6 +336,8 @@
   "androidFileTransferRunningMessage": "Android File Transfer が実行中です。USB で接続された Android デバイスを占有するため、ウォッチを検出できません。\nAndroid File Transfer（メニューバーの Android File Transfer Agent を含む）を終了してから、ケーブルを抜き差ししてください。",
   "usbDeviceBusyTitle": "ウォッチを使用しているプログラムを終了してください",
   "usbDeviceBusyMessage": "ウォッチは USB で接続されていますが、別のプログラム（自分で起動した adb や Android File Transfer など）が使用中です。\nそのプログラムを終了してから（自分でインストールした adb はターミナルで adb kill-server を実行）、ケーブルを抜き差ししてください。",
+  "otherAdbServerRunningTitle": "別の adb サーバーが実行中です",
+  "otherAdbServerRunningMessage": "この PC で別の adb サーバー（Android Studio、scrcpy、自分でインストールした adb など）が実行中です。USB で接続されたウォッチを同時に使用できる adb サーバーは 1 つだけのため、このアプリでウォッチを検出できない場合があります。\nウォッチが検出されない場合は、それらのプログラムを終了してから（自分でインストールした adb はコマンドプロンプトで adb kill-server を実行）、ケーブルを抜き差ししてください。",
   "buttonPageTitle": "キー操作シミュレーター",
   "buttonSendKeySuccess": "キーコード {keycode} を送信しました。",
   "@buttonSendKeySuccess": {

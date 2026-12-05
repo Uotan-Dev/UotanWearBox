@@ -89,15 +89,16 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
     }
     // 进入主界面后在后台检查更新，不阻塞使用；仅有新版本时弹出提示，失败时静默
     _checkForUpdates();
-    _warnIfAndroidFileTransferRunning();
+    _warnIfDeviceOccupied();
   }
 
-  bool _androidFileTransferWarningShown = false;
+  bool _deviceOccupiedWarningShown = false;
 
-  /// macOS 上 Android File Transfer 会独占 USB 连接的安卓设备，导致无法识别手表。
-  /// 启动时提示一次；之后用户手动刷新且仍未检测到设备时再次提示
-  Future<void> _warnIfAndroidFileTransferRunning({bool force = false}) async {
-    if (_androidFileTransferWarningShown && !force) {
+  /// macOS 上 Android File Transfer、Windows 上其他 adb 服务会独占 USB 连接的安卓设备，
+  /// 导致无法识别手表。启动时提示一次；之后用户手动刷新且仍未检测到设备时再次提示。
+  /// 只提示用户自行关闭，不结束对方的进程
+  Future<void> _warnIfDeviceOccupied({bool force = false}) async {
+    if (_deviceOccupiedWarningShown && !force) {
       return;
     }
     final l10n = context.l10n;
@@ -106,6 +107,10 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
     if (await isAndroidFileTransferRunning()) {
       title = l10n.androidFileTransferRunningTitle;
       message = l10n.androidFileTransferRunningMessage;
+    } else if (await isOtherAdbServerRunning()) {
+      // Windows 只使用随包的 adb（独立端口 15037），与其他 adb 服务争用 USB 设备
+      title = l10n.otherAdbServerRunningTitle;
+      message = l10n.otherAdbServerRunningMessage;
     } else if (force && adbInProcess && adbHost.lastUsbBusyMessage != null) {
       // Mac App Store 版直接打开手表的 USB 接口，被其他程序（如自行运行的 adb）占用时无法连接
       title = l10n.usbDeviceBusyTitle;
@@ -116,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
     if (!mounted) {
       return;
     }
-    _androidFileTransferWarningShown = true;
+    _deviceOccupiedWarningShown = true;
     await showMiuixDialog<void>(
       context: context,
       builder: (context) => MiuixAlertDialog(
@@ -143,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
         _devices = devices;
       });
       if (devices.isEmpty) {
-        await _warnIfAndroidFileTransferRunning(force: true);
+        await _warnIfDeviceOccupied(force: true);
       }
     } catch (e) {
       print('Failed to refresh devices: $e');

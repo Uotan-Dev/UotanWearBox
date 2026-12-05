@@ -650,6 +650,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get usbDeviceBusyMessage => '手表已通过 USB 连接，但正被其他程序占用（例如电脑上自行运行的 adb，或 Android File Transfer）。\n请退出这些程序（自行安装的 adb 可在终端执行 adb kill-server），然后重新插拔数据线。';
 
   @override
+  String get otherAdbServerRunningTitle => '检测到其他 adb 服务';
+
+  @override
+  String get otherAdbServerRunningMessage => '电脑上正在运行其他 adb 服务（例如 Android Studio、scrcpy 或自行安装的 adb）。同一时间只有一个 adb 服务能使用通过 USB 连接的手表，它可能导致本应用识别不到手表。\n如果识别不到手表，请关闭这些程序（自行安装的 adb 可在命令行执行 adb kill-server），然后重新插拔数据线。';
+
+  @override
   String get buttonPageTitle => '按键模拟';
 
   @override
