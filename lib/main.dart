@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_miuix/miuix.dart';
@@ -19,6 +20,11 @@ import 'window_buttons.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (isOhos) {
+    // file_picker 8.x 没有鸿蒙实现；鸿蒙构建会额外引入 file_picker_ohos 提供原生端，
+    // 两者使用相同的 MethodChannel，这里让 file_picker 走通用的 MethodChannel 实现
+    FilePicker.platform = FilePickerIO();
+  }
   await initPlatformTools();
   await initAdbRunner();
   if (Platform.isAndroid) {

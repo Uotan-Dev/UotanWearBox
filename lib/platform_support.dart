@@ -26,6 +26,11 @@ final bool isMacAppStoreBuild = !kIsWeb && Platform.isMacOS;
 /// 见 windows/scripts/build_msix.ps1）
 final bool isMicrosoftStoreBuild = !kIsWeb && Platform.isWindows;
 
+/// 鸿蒙版（HarmonyOS NEXT，用 Flutter 鸿蒙社区版构建，见 scripts/build_ohos.sh）。
+/// 官方 Flutter 的 dart:io 没有 Platform.isOhos，按 operatingSystem 判断。
+/// 目前以未签名 HAP 发布，由用户自行签名安装，不属于商店版本
+final bool isOhos = !kIsWeb && Platform.operatingSystem == 'ohos';
+
 /// 是否为应用商店分发版本（App Store / Google Play / Mac App Store / Microsoft Store）。
 /// 商店政策不允许绕过商店自行下载更新，商店版本只提示有新版本
 final bool isStoreBuild = !kIsWeb &&

@@ -1,0 +1,97 @@
+# 构建鸿蒙（HarmonyOS NEXT）未签名 HAP，与其他平台的 workflow 相互独立。
+# - 手动运行（Actions → HarmonyOS HAP → Run workflow）：产物在本次运行的 Artifacts 中下载
+# - 推送 v* 标签：额外上传到同名 Release（Release 不存在时创建为草稿）
+#
+# 使用 Flutter 鸿蒙社区版（CPF-Flutter/flutter_flutter）与华为 Command Line Tools。
+# 华为的 Command Line Tools 需登录开发者账号下载，这里使用社区镜像
+# zhongdaiqi/command-line-tools-for-hmos 的 Release（按 sha256 校验）。
+# HAP 不签名，用户需用自己的华为开发者证书签名后安装。
+name: HarmonyOS HAP
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-ohos:
+    name: HAP (HarmonyOS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # 两者需配套，见 Flutter 3.44.9+ohos-1.0.0 ReleaseNote（Command Line Tools 26.0.0 Release）
+      FLUTTER_OHOS_TAG: 3.44.9+ohos-1.0.0
+      CLT_URL: https://github.com/zhongdaiqi/command-line-tools-for-hmos/releases/download/clt-26.0.0.851
+      CLT_ASSET: commandline-tools-linux-x64-26.0.0.851
+      CLT_SHA256_AA: 58cf09ea8882785fba6f7156a6be426b27390ad113cc1506c86bd25616fdb805
+      CLT_SHA256_AB: c454ffa7ebb318dbf70dff8b7a1281de565cec3751c5b498f40f7f9500872fe6
+      # Command Line Tools 解压后约 7 GB，放到空间更大的 /mnt
+      TOOLS: /mnt/ohos
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install HarmonyOS Command Line Tools
+        run: |
+          sudo mkdir -p "$TOOLS" && sudo chown "$(id -u):$(id -g)" "$TOOLS"
+          cd "$TOOLS"
+          curl -fsSL --retry 3 -o part_aa "$CLT_URL/$CLT_ASSET.part_aa"
+          curl -fsSL --retry 3 -o part_ab "$CLT_URL/$CLT_ASSET.part_ab"
+          echo "$CLT_SHA256_AA  part_aa" | sha256sum -c -
+          echo "$CLT_SHA256_AB  part_ab" | sha256sum -c -
+          # 两个分卷是同一个 zip 按字节切开的，直接拼接
+          cat part_aa part_ab > clt.zip && rm -f part_aa part_ab
+          unzip -q clt.zip && rm -f clt.zip
+          mv command-line-tools clt
+          test -x clt/bin/hvigorw && test -x clt/bin/ohpm
+          cat clt/sdk/default/sdk-pkg.json
+          {
+            echo "DEVECO_SDK_HOME=$TOOLS/clt/sdk"
+            echo "JAVA_HOME=$JAVA_HOME_17_X64"
+          } >> "$GITHUB_ENV"
+          echo "$TOOLS/clt/bin" >> "$GITHUB_PATH"
+          echo "$TOOLS/clt/tool/node/bin" >> "$GITHUB_PATH"
+
+      - name: Install Flutter (OpenHarmony)
+        run: |
+          # 必须克隆标签：flutter 根据 git describe 得到版本号
+          git clone --depth 1 -b "$FLUTTER_OHOS_TAG" \
+            https://gitcode.com/CPF-Flutter/flutter_flutter.git "$TOOLS/flutter"
+          echo "$TOOLS/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Build HAP
+        run: |
+          flutter config --no-analytics
+          flutter --version
+          hvigorw -v
+          ohpm -v
+          sh scripts/build_ohos.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UotanWearBox-harmonyos-unsigned
+          path: dist/*.hap
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-ohos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Upload to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --title "$TAG" --notes ""
+          fi
+          gh release upload "$TAG" dist/*.hap --clobber

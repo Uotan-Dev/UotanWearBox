@@ -14,14 +14,15 @@ import 'platform_tools.dart';
 /// - iOS 沙盒禁止创建子进程，无法运行 adb 可执行文件；
 /// - Android（Google Play 版）不打包 adb / fastboot 可执行文件（其未按 16 KB 页对齐，商店拒收）；
 /// - macOS（只发布 Mac App Store 版）不打包 Google 的 adb / fastboot（其静态链接的 libunwind
-///   引用了非公开 API，审核拒收），改由 Dart 通过 USB（lib/usb）或网络直接与设备通信。
+///   引用了非公开 API，审核拒收），改由 Dart 通过 USB（lib/usb）或网络直接与设备通信；
+/// - 鸿蒙没有 adb 可执行文件，同样只能通过网络连接。
 final bool adbInProcess =
-    Platform.isIOS || Platform.isAndroid || isMacAppStoreBuild;
+    Platform.isIOS || Platform.isAndroid || isMacAppStoreBuild || isOhos;
 
 /// fastboot 是否由进程内的 Dart 实现通过 USB 完成（macOS）
 final bool fastbootInProcess = isMacAppStoreBuild;
 
-/// 是否支持 fastboot（iOS 与 Android 无法通过 USB 连接设备，不提供）
+/// 是否支持 fastboot（iOS、Android 与鸿蒙无法通过 USB 连接设备，不提供）
 final bool fastbootSupported = !adbInProcess || fastbootInProcess;
 
 AdbHost? _host;
@@ -30,7 +31,11 @@ AdbHost get adbHost => _host ??= AdbHost(
       _PrefsAdbHostStore(),
       keyComment: Platform.isMacOS
           ? 'WearBox@Mac'
-          : (Platform.isAndroid ? 'WearBox@Android' : 'WearBox@iOS'),
+          : Platform.isAndroid
+              ? 'WearBox@Android'
+              : isOhos
+                  ? 'WearBox@HarmonyOS'
+                  : 'WearBox@iOS',
       usb: isMacAppStoreBuild,
     );
 
@@ -73,15 +78,16 @@ Future<int> runFastbootStreaming(
   return code;
 }
 
-String? _iosDocumentsPath;
+String? _appDocumentsPath;
 
-/// 启动时调用：使用进程内 ADB 时预生成 / 加载密钥并重连上次的设备；iOS 上另缓存「文稿」目录
+/// 启动时调用：使用进程内 ADB 时预生成 / 加载密钥并重连上次的设备；
+/// iOS 与鸿蒙上另缓存 App 的文档目录（沙盒中没有可用的桌面目录）
 Future<void> initAdbRunner() async {
   if (!adbInProcess) {
     return;
   }
-  if (Platform.isIOS) {
-    _iosDocumentsPath = (await getApplicationDocumentsDirectory()).path;
+  if (Platform.isIOS || isOhos) {
+    _appDocumentsPath = (await getApplicationDocumentsDirectory()).path;
   }
   unawaited(adbHost.ensureKey().then((_) => adbHost.reconnectKnownTargets()));
 }
@@ -89,12 +95,13 @@ Future<void> initAdbRunner() async {
 /// 导出文件是否保存到 iOS「文件」App 可见的 App 文稿目录（无法自选文件夹）
 bool get exportsToFilesApp => Platform.isIOS;
 
-/// 本地导出文件的默认目录：iOS 为 App 的「文稿」目录（在「文件」App 中可见）；
+/// 本地导出文件的默认目录：iOS 为 App 的「文稿」目录（在「文件」App 中可见），
+/// 鸿蒙为 App 沙盒的文档目录；
 /// Mac App Store 版为「下载」（沙盒只授权了下载文件夹，HOME 指向沙盒容器，
 /// 其中的 Downloads 链接到用户真实的下载文件夹）；其他平台为桌面
 String defaultExportDirectory() {
-  if (Platform.isIOS && _iosDocumentsPath != null) {
-    return _iosDocumentsPath!;
+  if ((Platform.isIOS || isOhos) && _appDocumentsPath != null) {
+    return _appDocumentsPath!;
   }
   final String? userProfile = Platform.environment['USERPROFILE'];
   final String? home = Platform.environment['HOME'];

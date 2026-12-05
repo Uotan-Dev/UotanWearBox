@@ -6,11 +6,12 @@
 
 | 版本 | 构建方式 | 编译开关（`lib/platform_support.dart`） | ADB / fastboot |
 |---|---|---|---|
-| 官网 Linux | `flutter build linux` | 无 | 调用 adb / fastboot 可执行文件（`lib/platform_tools.dart`） |
+| 官网 Linux（x86_64 / aarch64 / loongarch64 / riscv64） | `linux/scripts/build_linux.sh`（AppImage） | 无 | 调用 adb / fastboot 可执行文件（`lib/platform_tools.dart`） |
 | iOS App Store | `flutter build ipa --release` | `Platform.isIOS` | Dart 进程内 ADB，仅网络；无 fastboot |
 | Android（只发布 Google Play 版） | `flutter build appbundle --release` | `isPlayStoreBuild`（等同 `Platform.isAndroid`） | Dart 进程内 ADB，仅网络；无 fastboot |
 | macOS（只发布 Mac App Store 版） | `macos/scripts/build_mac_app_store.sh`（导出 .pkg） | `isMacAppStoreBuild`（等同 `Platform.isMacOS`） | Dart 进程内 ADB + fastboot，USB（`lib/usb`）与网络 |
 | Windows（只发布 Microsoft Store 版） | `windows/scripts/build_msix.ps1`（导出 .msix） | `isMicrosoftStoreBuild`（等同 `Platform.isWindows`） | 随包安装的 adb / fastboot，adb 服务端口 15037 |
+| 鸿蒙（未签名 HAP，用户自签） | `scripts/build_ohos.sh`（Flutter 鸿蒙社区版，Actions 见 `harmonyos.yml`） | `isOhos`（`Platform.operatingSystem == 'ohos'`） | Dart 进程内 ADB，仅网络；无 fastboot |
 
 - `isStoreBuild`：所有商店版本。`adbInProcess` / `fastbootInProcess` / `fastbootSupported` 见 `lib/adb_runner.dart`。
 - 包名 / Bundle ID：`com.gnayoah.wearbox`，Apple Team ID `P4444UX6NR`。
@@ -74,6 +75,13 @@ Windows 不再区分官网版与 Microsoft Store 版，所有 Windows 包（包�
 - adb 服务使用独立端口 15037（`storeAdbPort`），App 退出时 `kill-server`（`windows/runner/main.cpp`）。
 - 包声明 `runFullTrust`（运行 adb / fastboot 需要），提交时在「受限功能」中说明用途；`capabilities` 只保留 `internetClient`，不要新增用不到的功能。
 - 每次提交递增 `pubspec.yaml` 的 `msix_config.msix_version`（第四段必须为 0）。
+
+## 鸿蒙（未签名 HAP）
+
+- 用 Flutter 鸿蒙社区版（CPF-Flutter/flutter_flutter）构建，与华为 Command Line Tools 版本必须配套（见 `.github/workflows/harmonyos.yml`）。
+- `ohos/` 工程和鸿蒙插件依赖（`*_ohos`、`file_picker_ohos`）只在 `scripts/build_ohos.sh` 中临时生成 / 添加，**不要提交 `ohos/` 或把这些 git 依赖写进 `pubspec.yaml`**，以免影响其他平台。
+- 新增插件前确认有鸿蒙实现，没有的要在鸿蒙上隐藏对应功能（窗口管理、拖放等桌面插件已用 `isDesktop` 隔离）。
+- 目前不上架 AppGallery，不属于 `isStoreBuild`；若改为上架，需按商店版本处理更新提示与隐私声明。
 
 ## 发布前自查
 
