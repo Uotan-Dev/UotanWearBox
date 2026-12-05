@@ -68,7 +68,11 @@ class _MiuixTitledPageState extends State<MiuixTitledPage> {
                             child: MiuixIconButton(
                               onPressed: widget.onBackPressed ??
                                   () => Navigator.of(context).maybePop(),
-                              child: MiuixIcon(vector: MiuixIcons.os4.back),
+                              // 不传 tint 时 miuix 默认黑色，深色模式下需跟随主题
+                              child: MiuixIcon(
+                                vector: MiuixIcons.os4.back,
+                                tint: miuixTheme.colors.onBackground,
+                              ),
                             ),
                           )
                         : null,
