@@ -13,6 +13,9 @@ on:
   push:
     tags:
       - 'v*'
+    # 开发分支：workflow 未合并到 main 前 Actions 页面没有 Run workflow 按钮，推送即构建
+    branches:
+      - harmonyOS
 
 jobs:
   build-ohos:
