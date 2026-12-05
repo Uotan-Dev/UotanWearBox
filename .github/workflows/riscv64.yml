@@ -1,0 +1,197 @@
+# 构建 RISC-V riscv64 AppImage，与 linux.yml（x86_64 / aarch64）、loongarch64.yml 相互独立。
+# - 手动运行（Actions → RISC-V64 AppImage → Run workflow）：产物在本次运行的 Artifacts 中下载
+# - 推送 v* 标签：额外上传到同名 Release（Release 不存在时创建为草稿）
+#
+# Flutter 工具已支持 linux-riscv64（flutter config --enable-riscv64），但官方未发布 riscv64 引擎与 Dart SDK。
+# 这里使用社区构建 fivif/flutter-riscv64-linux（引擎 + 同版本 Dart SDK），配合其对应的 Flutter 框架提交，
+# 再从 Google 下载与架构无关的通用产物（sky_engine、flutter_patched_sdk 等），拼成可用的 SDK，
+# 然后在 QEMU 模拟的 Ubuntu riscv64 容器中原生构建，速度较慢。
+# AppImage 官方没有 riscv64 版 runtime，这里在 Alpine riscv64 容器中从源码编译
+# type2-runtime（与官方相同的静态编译方式），再用 x86_64 版 appimagetool 打包。
+name: RISC-V64 AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-riscv64:
+    name: AppImage (riscv64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      # 社区 riscv64 引擎及其对应的 Flutter 框架 / 引擎版本（见该仓库 pinned/flutter.version）
+      FLUTTER_REV: 6597889f57b4922b95b3917967f8530fcbdd9515
+      ENGINE_REV: 57d5122cd9dcfd0174ba963e61df20a328378c64
+      ENGINE_PKG: flutter-riscv64-sdk-min-dart3.15.0-51.0.tar.gz
+      ENGINE_PKG_URL: https://github.com/fivif/flutter-riscv64-linux/releases/download/v1.0.0-dart3.15.0-51.0
+      ENGINE_PKG_SHA256: ada4aa13985dfc42236a420fb8793f682d6a6cbe28e4d90c77727290bc36d9f0
+      IMAGE: ubuntu:26.04
+      RUNTIME_REV: fedfad51acc2860b2916a1eef32ba4a500ff31ef
+      RUNTIME_IMAGE: alpine:3.21
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: riscv64
+
+      - name: Cache AppImage runtime (riscv64)
+        id: runtime-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/runtime
+          key: appimage-runtime-riscv64-${{ env.RUNTIME_REV }}
+
+      - name: Build AppImage runtime (riscv64)
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        run: |
+          SRC="$RUNNER_TEMP/type2-runtime"
+          git clone https://github.com/AppImage/type2-runtime.git "$SRC"
+          git -C "$SRC" checkout "$RUNTIME_REV"
+          # 官方脚本只识别 x86_64 / i686 / aarch64 / armhf，补上 riscv64
+          sed -i 's/^elif \[\[ "\$runtime" =~ x86-64 \]\]; then/elif [[ "$runtime" =~ RISC-V ]]; then\n    architecture=riscv64\n&/' \
+            "$SRC/scripts/build-runtime.sh"
+          grep -n -A1 RISC-V "$SRC/scripts/build-runtime.sh"
+          # 依赖与官方 scripts/docker/Dockerfile 一致（Alpine 上 mimalloc 包名为 mimalloc2-dev）
+          docker run --rm --platform linux/riscv64 -v "$SRC:/src" -w /src "$RUNTIME_IMAGE" sh -euxc '
+            apk add --no-cache \
+              bash alpine-sdk util-linux strace file autoconf automake libtool xz \
+              eudev-dev gettext-dev linux-headers meson \
+              zstd-dev zstd-static zlib-dev zlib-static clang musl-dev mimalloc2-dev
+            bash scripts/common/install-dependencies.sh
+            bash scripts/build-runtime.sh
+            chown -R '"$(id -u):$(id -g)"' /src/out
+          '
+          mkdir -p "$RUNNER_TEMP/runtime"
+          cp "$SRC/out/runtime-riscv64" "$RUNNER_TEMP/runtime/"
+
+      - name: Check AppImage runtime
+        run: |
+          file "$RUNNER_TEMP/runtime/runtime-riscv64"
+          file "$RUNNER_TEMP/runtime/runtime-riscv64" | grep -q 'RISC-V'
+
+      - name: Cache riscv64 engine package
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/engine-pkg
+          key: flutter-riscv64-${{ env.ENGINE_PKG }}
+
+      # 只涉及文件下载与解压，在 x86_64 主机上完成，避免在模拟环境中浪费时间
+      - name: Assemble Flutter SDK (riscv64)
+        run: |
+          F="$RUNNER_TEMP/flutter"
+          C="$F/bin/cache"
+          AE="$C/artifacts/engine"
+          G="https://storage.googleapis.com/flutter_infra_release/flutter/$ENGINE_REV"
+
+          # Flutter 框架（需要标签来计算版本号，用 blob:none 部分克隆）
+          git clone --filter=blob:none --no-checkout https://github.com/flutter/flutter.git "$F"
+          git -C "$F" checkout -q "$FLUTTER_REV"
+
+          # 社区 riscv64 引擎 + Dart SDK
+          mkdir -p "$RUNNER_TEMP/engine-pkg"
+          cd "$RUNNER_TEMP/engine-pkg"
+          [ -f "$ENGINE_PKG" ] || curl -fsSL -o "$ENGINE_PKG" "$ENGINE_PKG_URL/$ENGINE_PKG"
+          echo "$ENGINE_PKG_SHA256  $ENGINE_PKG" | sha256sum -c -
+          rm -rf "$RUNNER_TEMP/engine" && mkdir -p "$RUNNER_TEMP/engine"
+          tar -xzf "$ENGINE_PKG" -C "$RUNNER_TEMP/engine"
+          P="$(echo "$RUNNER_TEMP"/engine/flutter-riscv64-linux-*)"
+          ls -la "$P"
+
+          mkdir -p "$C/pkg" "$AE/common" "$AE/linux-riscv64/flutter_linux" \
+            "$AE/linux-riscv64-release/flutter_linux" "$AE/linux-riscv64-profile"
+          # 与社区包 install.sh 相同：release 目录放引擎，linux-riscv64 放宿主工具
+          cp -a "$P/libflutter_linux_gtk.so" "$AE/linux-riscv64-release/"
+          for f in gen_snapshot impellerc font-subset frontend_server_aot.dart.snapshot icudtl.dat; do
+            [ -f "$P/$f" ] && cp -a "$P/$f" "$AE/linux-riscv64-release/"
+          done
+          for f in gen_snapshot impellerc font-subset; do
+            [ -f "$P/$f" ] && cp -a "$P/$f" "$AE/linux-riscv64/"
+          done
+          for d in linux-riscv64 linux-riscv64-release; do
+            [ -d "$P/shader_lib" ] && cp -a "$P/shader_lib" "$AE/$d/"
+            cp -a "$P/flutter_linux/"*.h "$AE/$d/flutter_linux/"
+          done
+          cp -a "$P/dart-sdk" "$C/dart-sdk"
+
+          # 与架构无关的通用产物（Google 已发布此引擎版本）
+          for z in flutter_patched_sdk flutter_patched_sdk_product; do
+            curl -fsSL -o "$RUNNER_TEMP/$z.zip" "$G/$z.zip"
+            unzip -q -o "$RUNNER_TEMP/$z.zip" -d "$AE/common"
+          done
+          for z in sky_engine flutter_gpu; do
+            curl -fsSL -o "$RUNNER_TEMP/$z.zip" "$G/$z.zip"
+            unzip -q -o "$RUNNER_TEMP/$z.zip" -d "$C/pkg"
+          done
+
+          # 写入版本标记，避免 flutter 去下载官方不存在的 riscv64 zip（404）
+          echo "$ENGINE_REV" > "$C/engine.stamp"
+          echo "" > "$C/engine.realm"
+          for n in engine-dart-sdk flutter_sdk linux-sdk font-subset; do
+            echo "$ENGINE_REV" > "$C/$n.stamp"
+          done
+          ls "$AE"/* "$C/pkg"
+
+      - name: Build Flutter app in riscv64 container
+        run: |
+          docker run --rm --platform linux/riscv64 \
+            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/flutter:/opt/flutter" \
+            -e FLUTTER_PREBUILT_ENGINE_VERSION="$ENGINE_REV" \
+            -w /src "$IMAGE" bash -euxc '
+              uname -m
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                ca-certificates curl git unzip xz-utils file \
+                clang cmake ninja-build pkg-config libgtk-3-dev g++
+              export PATH="/opt/flutter/bin:$PATH"
+              git config --global --add safe.directory "*"
+              flutter config --no-analytics --enable-linux-desktop --enable-riscv64
+              flutter --version
+              dart --version
+              TARGET_ARCH=riscv64 BUILD_ONLY=1 sh linux/scripts/build_linux.sh
+              file build/linux/riscv64/release/bundle/watch_assistant
+              chown -R '"$(id -u):$(id -g)"' /src /opt/flutter
+            '
+
+      - name: Package AppImage
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          TARGET_ARCH=riscv64 PACKAGE_ONLY=1 \
+            APPIMAGETOOL="$RUNNER_TEMP/appimagetool" \
+            APPIMAGE_RUNTIME="$RUNNER_TEMP/runtime/runtime-riscv64" \
+            sh linux/scripts/build_linux.sh
+          file dist/*.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UotanWearBox-linux-riscv64
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-riscv64
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Upload to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --title "$TAG" --notes ""
+          fi
+          gh release upload "$TAG" dist/*.AppImage --clobber
