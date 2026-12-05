@@ -363,6 +363,25 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
     );
   }
 
+  // 启动页图标：logo 为透明底黑字，深色模式下放在白色圆角底板上（灰色描边），避免与深色背景融为一体
+  Widget _buildSplashLogo(BuildContext context) {
+    final AppPalette palette = context.palette;
+    if (!palette.isDark) {
+      return Image.asset('assets/logo2.png', width: 96, height: 96);
+    }
+    return Container(
+      width: 120,
+      height: 120,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: palette.border, width: 1.5),
+      ),
+      child: Image.asset('assets/logo2.png'),
+    );
+  }
+
   // 侧边栏与底部导航栏共用的导航项
   List<AppSidebarItem> _navItems(BuildContext context) {
     final Map<String, AppSidebarItem> items = {
@@ -491,11 +510,7 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
         child: _isCheckingUpdate
             ? Center(
                 key: const ValueKey('loading'), // 唯一键值
-                child: Image.asset(
-                  'assets/logo2.png',
-                  width: 96,
-                  height: 96,
-                ),
+                child: _buildSplashLogo(context),
               )
             : LayoutBuilder(
                 key: const ValueKey('content'), // 唯一键值
