@@ -18,15 +18,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navigationFeatures => 'Tools';
 
   @override
-  String get navigationStore => 'Apps';
-
-  @override
-  String get storeComingSoon => 'Coming soon';
-
-  @override
-  String get storeTitle => 'App Center';
-
-  @override
   String get navigationAbout => 'Settings';
 
   @override
@@ -57,18 +48,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAppearanceSubtitle => 'Language and dark mode';
-
-  @override
-  String get settingsFeaturesTitle => 'Features';
-
-  @override
-  String get settingsFeaturesSubtitle => 'Turn optional features on or off';
-
-  @override
-  String get featuresAppCenterTitle => 'Enable App Center';
-
-  @override
-  String get featuresAppCenterSubtitle => 'Show the Apps page in the navigation bar to browse and install watch apps';
 
   @override
   String get aboutLicensesTitle => 'Open source licenses';

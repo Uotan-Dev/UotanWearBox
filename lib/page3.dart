@@ -1,4 +1,3 @@
-import 'app_prefs.dart';
 import 'app_snackbar.dart';
 import 'miuix_titled_page.dart';
 import 'platform_support.dart';
@@ -10,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'about/about.dart';
 import 'appearance.dart';
-import 'features_settings.dart';
 import 'about/question.dart';
 import 'l10n/l10n.dart';
 
@@ -58,20 +56,6 @@ class Page3 extends StatelessWidget {
           );
         },
       ),
-      // 「功能」页目前只有应用中心开关，不提供应用中心的平台不显示
-      if (appCenterAvailable)
-        _SettingOption(
-          svg: 'features',
-          title: l10n.settingsFeaturesTitle,
-          subtitle: l10n.settingsFeaturesSubtitle,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const FeaturesSettingsPage()),
-            );
-          },
-        ),
     ];
 
     final faqOptions = [

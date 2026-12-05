@@ -18,15 +18,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get navigationFeatures => '功能';
 
   @override
-  String get navigationStore => '应用';
-
-  @override
-  String get storeComingSoon => '敬请期待';
-
-  @override
-  String get storeTitle => '应用中心';
-
-  @override
   String get navigationAbout => '设置';
 
   @override
@@ -57,18 +48,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAppearanceSubtitle => '语言设置与深色模式';
-
-  @override
-  String get settingsFeaturesTitle => '功能';
-
-  @override
-  String get settingsFeaturesSubtitle => '开启或关闭可选功能';
-
-  @override
-  String get featuresAppCenterTitle => '启用应用中心';
-
-  @override
-  String get featuresAppCenterSubtitle => '在导航栏中显示“应用”页面，可浏览并安装手表应用';
 
   @override
   String get aboutLicensesTitle => '开源许可声明';

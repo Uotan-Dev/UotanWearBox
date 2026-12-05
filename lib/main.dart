@@ -7,7 +7,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 import 'adb_runner.dart';
-import 'app_prefs.dart';
 import 'home_screen.dart';
 import 'app_snackbar.dart';
 import 'app_theme.dart';
@@ -29,8 +28,6 @@ void main() async {
   if (isDesktop) {
     await _initDesktopWindow();
   }
-
-  await loadAppPrefs();
 
   runApp(const MyApp());
 }

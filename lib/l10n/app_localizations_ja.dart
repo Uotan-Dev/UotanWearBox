@@ -18,15 +18,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get navigationFeatures => 'ツール';
 
   @override
-  String get navigationStore => 'アプリ';
-
-  @override
-  String get storeComingSoon => '近日公開';
-
-  @override
-  String get storeTitle => 'アプリセンター';
-
-  @override
   String get navigationAbout => '設定';
 
   @override
@@ -57,18 +48,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsAppearanceSubtitle => '言語とダークモード';
-
-  @override
-  String get settingsFeaturesTitle => '機能';
-
-  @override
-  String get settingsFeaturesSubtitle => 'オプション機能のオン / オフ';
-
-  @override
-  String get featuresAppCenterTitle => 'アプリセンターを有効にする';
-
-  @override
-  String get featuresAppCenterSubtitle => 'ナビゲーションに「アプリ」ページを表示し、ウォッチアプリを閲覧・インストールできます';
 
   @override
   String get aboutLicensesTitle => 'オープンソースライセンス';

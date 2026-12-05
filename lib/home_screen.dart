@@ -8,7 +8,6 @@ import 'package:window_manager/window_manager.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'adb_device_info.dart';
-import 'app_prefs.dart';
 import 'privacy_consent.dart';
 import 'app_sidebar.dart';
 import 'native_tab_bar.dart';
@@ -18,7 +17,6 @@ import 'page3.dart';
 import 'page_transition.dart';
 import 'platform_support.dart';
 import 'platform_tools.dart';
-import 'store_page.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -41,29 +39,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with WindowListener {
   int _selectedIndex = 0;
 
-  // 当前显示的导航项；应用中心可在设置 → 功能中关闭
-  late List<String> _tabs = _buildTabs();
-
-  static List<String> _buildTabs() => [
-        'home',
-        'features',
-        if (appCenterEnabled.value) 'store',
-        'settings',
-      ];
+  // 导航项
+  static const List<String> _tabs = ['home', 'features', 'settings'];
 
   String get _selectedTab => _tabs[_selectedIndex];
-
-  // 开关应用中心后保持停留在原来的导航项上
-  void _onAppCenterChanged() {
-    final String current = _selectedTab;
-    setState(() {
-      _tabs = _buildTabs();
-      final int index = _tabs.indexOf(current);
-      _selectedIndex = index < 0 ? 0 : index;
-      // 页数变化，窄屏分页按新位置重建
-      _releasePageController();
-    });
-  }
 
   List<AdbDeviceInfo> _devices = []; // 用于存储设备信息
   static const String currentVersion = '17.0.1'; // 当前应用版本号（与 pubspec 的 version 一致）
@@ -73,7 +52,6 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
   void initState() {
     super.initState();
     windowManager.addListener(this);
-    appCenterEnabled.addListener(_onAppCenterChanged);
     checkAdbDevicesPeriodically(
       setState: setState,
       onDevicesUpdated: (devices) {
@@ -88,7 +66,6 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
   @override
   void dispose() {
     windowManager.removeListener(this);
-    appCenterEnabled.removeListener(_onAppCenterChanged);
     _pageController?.dispose();
     super.dispose();
   }
@@ -282,7 +259,7 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
 
   // 每个导航项拥有独立的嵌套 Navigator，二级页面在内容区域内打开，侧边栏保持显示
   final Map<String, GlobalKey<NavigatorState>> _navigatorKeys = {
-    for (final String tab in ['home', 'features', 'store', 'settings'])
+    for (final String tab in _tabs)
       tab: GlobalKey<NavigatorState>(),
   };
 
@@ -399,11 +376,6 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
         selectedIcon: 'features_filled',
         label: context.l10n.navigationFeatures,
       ),
-      'store': AppSidebarItem(
-        icon: 'store',
-        selectedIcon: 'store_filled',
-        label: context.l10n.navigationStore,
-      ),
       'settings': AppSidebarItem(
         icon: 'settings',
         selectedIcon: 'settings_filled',
@@ -499,7 +471,6 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
               onRefreshDevices: _refreshDevicesNow,
             ),
           'features' => const Page2(),
-          'store' => const StorePage(),
           _ => Page3(
               onLocaleChanged: widget.onLocaleChanged,
               currentLocale: widget.locale,
