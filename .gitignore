@@ -48,6 +48,10 @@ app.*.map.json
 /macos/platform-tools/
 # Android platform-tools (downloaded by windows/scripts/bundle_platform_tools.ps1)
 /windows/platform-tools/
+# Android platform-tools (downloaded by linux/scripts/bundle_platform_tools.sh)
+/linux/platform-tools/
 
 # FVM Version Cache
 .fvm/
+# Linux 打包产物（linux/scripts/build_linux.sh）
+/dist/

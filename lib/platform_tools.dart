@@ -78,9 +78,13 @@ String _resolveTool(String name) {
     return name;
   }
 
-  // 随应用打包的 platform-tools（WearBox.app/Contents/Resources/platform-tools）
-  final String bundled =
-      '${File(Platform.resolvedExecutable).parent.parent.path}/Resources/platform-tools';
+  // 随应用打包的 platform-tools：
+  // macOS 为 WearBox.app/Contents/Resources/platform-tools，
+  // Linux 为可执行文件同目录下的 platform-tools（见 linux/scripts/build_linux.sh）
+  final Directory exeDir = File(Platform.resolvedExecutable).parent;
+  final String bundled = Platform.isLinux
+      ? '${exeDir.path}/platform-tools'
+      : '${exeDir.parent.path}/Resources/platform-tools';
   // App 沙盒只允许执行包内的程序，Mac App Store 版不查找系统中安装的 adb
   if (isMacAppStoreBuild) {
     return '$bundled/$name';

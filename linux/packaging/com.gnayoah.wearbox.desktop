@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Uotan WearBox
+Name[zh_CN]=柚坛手表助手
+GenericName=Wear OS Manager
+GenericName[zh_CN]=Wear OS 手表管理工具
+Comment=Manage Wear OS watches over ADB
+Comment[zh_CN]=通过 ADB 管理 Wear OS 手表
+Exec=watch_assistant
+Icon=com.gnayoah.wearbox
+Terminal=false
+Categories=Utility;Development;
+StartupWMClass=com.gnayoah.wearbox
+StartupNotify=true
