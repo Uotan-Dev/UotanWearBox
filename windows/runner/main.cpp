@@ -1,7 +1,6 @@
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
-#include <appmodel.h>
 
 #include <string>
 
@@ -10,23 +9,13 @@
 
 namespace {
 
-// adb server port used by the Microsoft Store build; must match storeAdbPort
-// in lib/platform_tools.dart.
+// adb server port used by the bundled adb (Windows only ships the Microsoft
+// Store build); must match storeAdbPort in lib/platform_tools.dart.
 constexpr wchar_t kStoreAdbPort[] = L"15037";
 
-// Whether the app runs as an MSIX package (Microsoft Store build).
-bool IsPackaged() {
-  UINT32 length = 0;
-  return ::GetCurrentPackageFullName(&length, nullptr) !=
-         APPMODEL_ERROR_NO_PACKAGE;
-}
-
-// Microsoft Store build: stop the bundled adb server on exit so no process
-// keeps running and holding the USB device after the app quits.
+// Stop the bundled adb server on exit so no process keeps running and
+// holding the USB device after the app quits.
 void StopBundledAdbServer() {
-  if (!IsPackaged()) {
-    return;
-  }
   wchar_t exe_path[MAX_PATH];
   DWORD length = ::GetModuleFileNameW(nullptr, exe_path, MAX_PATH);
   if (length == 0 || length >= MAX_PATH) {

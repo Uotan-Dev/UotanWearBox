@@ -18,7 +18,7 @@ Windows / Linux 上二者等价于 `Process.run(adbPath, args, environment: tool
 
 解析规则：
 
-- **Windows**：直接返回 `adb` / `fastboot`，依赖 PATH（或与程序同目录的 platform-tools）。Microsoft Store 版（`MS_STORE`）固定使用 exe 同目录随包安装的 `adb.exe` / `fastboot.exe`，adb 服务端口为 15037，App 退出时由 `windows/runner/main.cpp` 执行 `kill-server`。
+- **Windows**（只发布 Microsoft Store 版）：固定使用 exe 同目录随包安装的 `adb.exe` / `fastboot.exe`，不查找 PATH；adb 服务端口为 15037，App 退出时由 `windows/runner/main.cpp` 执行 `kill-server`。
 - **Linux**：从桌面环境启动的应用可能拿不到 shell 的 PATH，因此按以下顺序查找第一个存在的文件：
   1. 随应用打包：可执行文件同目录下的 `platform-tools`
   2. `$ANDROID_HOME/platform-tools`、`$ANDROID_SDK_ROOT/platform-tools`

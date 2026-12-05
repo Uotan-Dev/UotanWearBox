@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'platform_support.dart';
 
-/// Microsoft Store 版随 App 打包的 adb 所用的服务端口，
+/// Windows（Microsoft Store 版）随 App 打包的 adb 所用的服务端口，
 /// 与用户自行安装的 adb（默认 5037）互不干扰；与退出时 kill-server 使用的端口保持一致
 /// （windows/runner/main.cpp）。Mac App Store 版不打包 adb（见 adb_runner.dart 的 adbInProcess）
 const String storeAdbPort = '15037';
@@ -25,7 +25,7 @@ Map<String, String>? toolEnvironment;
 
 const MethodChannel _channel = MethodChannel('wearbox/platform_tools');
 
-/// 启动时调用：Microsoft Store 版改用独立的 adb 服务端口
+/// 启动时调用：Windows（Microsoft Store 版）改用独立的 adb 服务端口
 Future<void> initPlatformTools() async {
   if (isMicrosoftStoreBuild) {
     toolEnvironment = <String, String>{
@@ -49,7 +49,7 @@ Future<bool> isAndroidFileTransferRunning() async {
 }
 
 String _resolveTool(String name) {
-  // Microsoft Store 版（MSIX）：使用与 exe 同目录、随包安装的 platform-tools，
+  // Windows（只发布 Microsoft Store 版）：使用与 exe 同目录、随包安装的 platform-tools，
   // 不依赖 PATH 中用户自行安装的版本（见 windows/scripts/bundle_platform_tools.ps1）
   if (isMicrosoftStoreBuild) {
     return '${File(Platform.resolvedExecutable).parent.path}\\$name.exe';

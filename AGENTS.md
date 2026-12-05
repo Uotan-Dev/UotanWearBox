@@ -6,11 +6,11 @@
 
 | 版本 | 构建方式 | 编译开关（`lib/platform_support.dart`） | ADB / fastboot |
 |---|---|---|---|
-| 官网 Windows / Linux | `flutter build <平台>` | 无 | 调用 adb / fastboot 可执行文件（`lib/platform_tools.dart`） |
+| 官网 Linux | `flutter build linux` | 无 | 调用 adb / fastboot 可执行文件（`lib/platform_tools.dart`） |
 | iOS App Store | `flutter build ipa --release` | `Platform.isIOS` | Dart 进程内 ADB，仅网络；无 fastboot |
 | Android（只发布 Google Play 版） | `flutter build appbundle --release` | `isPlayStoreBuild`（等同 `Platform.isAndroid`） | Dart 进程内 ADB，仅网络；无 fastboot |
 | macOS（只发布 Mac App Store 版） | `macos/scripts/build_mac_app_store.sh`（导出 .pkg） | `isMacAppStoreBuild`（等同 `Platform.isMacOS`） | Dart 进程内 ADB + fastboot，USB（`lib/usb`）与网络 |
-| Microsoft Store | `windows/scripts/build_msix.ps1` | `isMicrosoftStoreBuild`（`MS_STORE=true`） | 随包安装的 adb / fastboot，adb 服务端口 15037 |
+| Windows（只发布 Microsoft Store 版） | `windows/scripts/build_msix.ps1`（导出 .msix） | `isMicrosoftStoreBuild`（等同 `Platform.isWindows`） | 随包安装的 adb / fastboot，adb 服务端口 15037 |
 
 - `isStoreBuild`：所有商店版本。`adbInProcess` / `fastbootInProcess` / `fastbootSupported` 见 `lib/adb_runner.dart`。
 - 包名 / Bundle ID：`com.gnayoah.wearbox`，Apple Team ID `P4444UX6NR`。
@@ -66,9 +66,14 @@ App 运行在沙盒中，审核会扫描包内所有二进制。
   codesign -d --entitlements - --xml "<App>.app" | plutil -p -
   ```
 
-## Microsoft Store
+## Windows（Microsoft Store）
 
-- 使用随 MSIX 安装的 adb / fastboot（与 exe 同目录），adb 服务使用独立端口 15037（`storeAdbPort`），退出时关闭（`windows/runner/main.cpp`）。
+Windows 不再区分官网版与 Microsoft Store 版，所有 Windows 包（包括 `flutter build windows`、`flutter run`）都按 Microsoft Store 版的要求构建，只以 MSIX 发布。
+
+- 只使用随包安装的 adb / fastboot（与 exe 同目录，来自 `windows/scripts/bundle_platform_tools.ps1` 下载并校验 Google 签名的 platform-tools），不查找 PATH 中用户自行安装的版本；`windows/platform-tools` 缺失时 CMake 直接报错。
+- adb 服务使用独立端口 15037（`storeAdbPort`），App 退出时 `kill-server`（`windows/runner/main.cpp`）。
+- 包声明 `runFullTrust`（运行 adb / fastboot 需要），提交时在「受限功能」中说明用途；`capabilities` 只保留 `internetClient`，不要新增用不到的功能。
+- 每次提交递增 `pubspec.yaml` 的 `msix_config.msix_version`（第四段必须为 0）。
 
 ## 发布前自查
 

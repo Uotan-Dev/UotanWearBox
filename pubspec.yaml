@@ -179,6 +179,5 @@ msix_config:
   capabilities: internetClient
   # 商店包由微软签名，不需要本地证书
   store: true
-  windows_build_args: --dart-define=MS_STORE=true
   output_path: build/windows/msix
   output_name: WearBox

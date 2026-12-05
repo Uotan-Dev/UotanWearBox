@@ -1,8 +1,8 @@
-﻿# 构建 Microsoft Store 版并打包为可上传 Partner Center 的 .msix。
+﻿# 构建 Windows 版并打包为可上传 Partner Center 的 .msix。
 #
-# 与官网版的区别：
-#   - Dart：--dart-define=MS_STORE=true（隐藏应用内更新跳转与应用中心；只使用随包安装的 adb / fastboot，
-#     adb 服务使用独立端口 15037，App 退出时由 windows/runner/main.cpp 关闭）
+# Windows 只发布 Microsoft Store 版（lib/platform_support.dart 的 isMicrosoftStoreBuild 等同 Platform.isWindows）：
+#   - 应用内只提示有新版本，不跳转下载；只使用随包安装的 adb / fastboot，
+#     adb 服务使用独立端口 15037，App 退出时由 windows/runner/main.cpp 关闭
 #   - 打包：msix（配置见 pubspec.yaml 的 msix_config，store: true，由微软商店签名）
 #
 # 用法（在仓库根目录）：

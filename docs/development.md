@@ -12,7 +12,7 @@
   - **Windows**：Visual Studio，含「使用 C++ 的桌面开发」工作负载
   - **macOS**：Xcode + CocoaPods
   - **Linux**：`clang`、`cmake`、`ninja-build`、`pkg-config`、`libgtk-3-dev`
-- 调试用的 Android platform-tools（`adb` / `fastboot`）：Windows / Linux 需自行加入 PATH 或运行对应的 bundle 脚本；iOS、Android、macOS 版在 App 内实现 ADB，不需要。
+- Android platform-tools（`adb` / `fastboot`）：Windows 必须先运行 `windows/scripts/bundle_platform_tools.ps1`（否则构建报错）；Linux 需自行加入 PATH 或运行对应的 bundle 脚本；iOS、Android、macOS 版在 App 内实现 ADB，不需要。
 
 ## 本地运行
 
@@ -48,7 +48,9 @@ flutter build windows --release
 
 ### Windows 发布注意
 
-Windows 版本通过 PATH 查找 `adb`。运行 `windows/scripts/bundle_platform_tools.ps1` 会下载 Google 官方 platform-tools 到 `windows/platform-tools/`（校验 Google 签名，已加入 `.gitignore`），之后的 `flutter build windows` 会把 `adb.exe`、`AdbWinApi.dll`、`AdbWinUsbApi.dll`、`fastboot.exe` 安装到 exe 同目录，保证用户未安装 platform-tools 时也能使用。
+Windows 只发布 Microsoft Store 版（MSIX），`flutter build windows` / `flutter run` 得到的也是商店版行为（`isMicrosoftStoreBuild` 等同 `Platform.isWindows`）。
+
+运行 `windows/scripts/bundle_platform_tools.ps1` 会下载 Google 官方 platform-tools 到 `windows/platform-tools/`（校验 Google 签名，已加入 `.gitignore`），构建时把 `adb.exe`、`AdbWinApi.dll`、`AdbWinUsbApi.dll`、`fastboot.exe` 安装到 exe 同目录；App 只使用这里的版本，目录缺失时 CMake 直接报错。
 
 ### Microsoft Store（MSIX）
 
@@ -59,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File windows/scripts/build_msix.ps1
 产物为 `build/windows/msix/WearBox.msix`，直接上传到 Partner Center。
 
 - 首次使用前，把 `pubspec.yaml` → `msix_config` 中的 `identity_name`、`publisher`、`publisher_display_name`、`display_name` 改成 Partner Center「产品标识」中的值
-- 以 `--dart-define=MS_STORE=true` 构建：更新检查只提示不跳转下载；只使用随包安装的 adb / fastboot（独立端口 15037，退出时关闭 adb 服务）
+- 更新检查只提示不跳转下载；只使用随包安装的 adb / fastboot（独立端口 15037，退出时关闭 adb 服务）
 - 包声明 `runFullTrust`（运行 adb / fastboot 需要），提交时需在「受限功能」中说明用途
 - 每次提交前递增 `msix_version`（第四段必须为 0）
 

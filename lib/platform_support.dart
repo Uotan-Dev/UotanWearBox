@@ -22,10 +22,9 @@ final bool isPlayStoreBuild = !kIsWeb && Platform.isAndroid;
 /// 见 macos/scripts/build_mac_app_store.sh）
 final bool isMacAppStoreBuild = !kIsWeb && Platform.isMacOS;
 
-/// Microsoft Store 版（以 `--dart-define=MS_STORE=true` 构建并打包为 MSIX，
+/// Microsoft Store 版：Windows 只发布 Microsoft Store 版（打包为 MSIX，
 /// 见 windows/scripts/build_msix.ps1）
-final bool isMicrosoftStoreBuild =
-    !kIsWeb && Platform.isWindows && const bool.fromEnvironment('MS_STORE');
+final bool isMicrosoftStoreBuild = !kIsWeb && Platform.isWindows;
 
 /// 是否为应用商店分发版本（App Store / Google Play / Mac App Store / Microsoft Store）。
 /// 商店政策不允许绕过商店自行下载更新，商店版本只提示有新版本
