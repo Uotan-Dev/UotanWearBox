@@ -134,6 +134,10 @@ static void my_application_class_init(MyApplicationClass* klass) {
 static void my_application_init(MyApplication* self) {}
 
 MyApplication* my_application_new() {
+  // X11 下 WM_CLASS 取自 prgname，设为应用 ID 才能与桌面文件
+  // （StartupWMClass=com.gnayoah.wearbox）关联，任务栏显示正确的名称和图标。
+  g_set_prgname(APPLICATION_ID);
+
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID,
                                      "flags", G_APPLICATION_NON_UNIQUE,
