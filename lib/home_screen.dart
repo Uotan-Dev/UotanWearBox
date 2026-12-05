@@ -45,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> with WindowListener {
   String get _selectedTab => _tabs[_selectedIndex];
 
   List<AdbDeviceInfo> _devices = []; // 用于存储设备信息
-  static const String currentVersion = '17.0.1'; // 当前应用版本号（与 pubspec 的 version 一致）
+  static const String currentVersion = '17.0.2'; // 当前应用版本号（与 pubspec 的 version 一致）
   bool _isCheckingUpdate = true; // 是否显示启动页
 
   @override
