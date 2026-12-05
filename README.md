@@ -1,3 +1,4 @@
+
 <div align="center">
 
 
@@ -31,6 +32,8 @@
 <p align="center">
   <a href="https://apps.apple.com/us/app/id6838520266"><img height="40" alt="App Store" src="https://github.com/user-attachments/assets/57fa8d85-20e9-4e6f-9401-a101dec2f147" /></a>
   &nbsp;
+	<img width="140" height="40" alt="Download_on_the_Mac_App_Store_Badge_CNSC_RGB_blk_092917" src="https://github.com/user-attachments/assets/84eddeb7-2678-45be-a6ea-74c673d0bfe4" />
+	  &nbsp;
  <a href="https://play.google.com/store/apps/details?id=com.gnayoah.wearbox"> <img height="40" alt="Google Play" src="https://github.com/user-attachments/assets/551d31e5-fa20-47ef-807a-97472977d15d" /></a>
   &nbsp;
   <a href="https://apps.microsoft.com/detail/9NGDMHM3QPRP?referrer=appbadge&mode=full" target="_blank"  rel="noopener noreferrer"><img height="40" alt="Microsoft Store" src="https://get.microsoft.com/images/zh-cn%20dark.svg" /></a>
