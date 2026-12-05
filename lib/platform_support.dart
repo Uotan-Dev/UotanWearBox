@@ -15,9 +15,8 @@ void startWindowDrag() {
   }
 }
 
-/// Google Play 版（以 `--dart-define=PLAY_STORE=true` 构建）
-final bool isPlayStoreBuild =
-    !kIsWeb && Platform.isAndroid && const bool.fromEnvironment('PLAY_STORE');
+/// Google Play 版：Android 只发布 Google Play 版
+final bool isPlayStoreBuild = !kIsWeb && Platform.isAndroid;
 
 /// Mac App Store 版（以 `--dart-define=MAC_APP_STORE=true` 构建，运行在 App 沙盒中，
 /// 见 macos/scripts/build_mac_app_store.sh）
@@ -30,7 +29,7 @@ final bool isMicrosoftStoreBuild =
     !kIsWeb && Platform.isWindows && const bool.fromEnvironment('MS_STORE');
 
 /// 是否为应用商店分发版本（App Store / Google Play / Mac App Store / Microsoft Store）。
-/// 商店政策不允许绕过商店自行下载更新，也不宜提供未完成的应用中心，这些功能在商店版本中隐藏
+/// 商店政策不允许绕过商店自行下载更新，商店版本只提示有新版本
 final bool isStoreBuild = !kIsWeb &&
     (Platform.isIOS ||
         isPlayStoreBuild ||

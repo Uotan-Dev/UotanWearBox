@@ -59,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File windows/scripts/build_msix.ps1
 产物为 `build/windows/msix/WearBox.msix`，直接上传到 Partner Center。
 
 - 首次使用前，把 `pubspec.yaml` → `msix_config` 中的 `identity_name`、`publisher`、`publisher_display_name`、`display_name` 改成 Partner Center「产品标识」中的值
-- 以 `--dart-define=MS_STORE=true` 构建：更新检查只提示不跳转下载，隐藏应用中心；只使用随包安装的 adb / fastboot（独立端口 15037，退出时关闭 adb 服务）
+- 以 `--dart-define=MS_STORE=true` 构建：更新检查只提示不跳转下载；只使用随包安装的 adb / fastboot（独立端口 15037，退出时关闭 adb 服务）
 - 包声明 `runFullTrust`（运行 adb / fastboot 需要），提交时需在「受限功能」中说明用途
 - 每次提交前递增 `msix_version`（第四段必须为 0）
 

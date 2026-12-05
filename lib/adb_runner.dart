@@ -9,9 +9,9 @@ import 'platform_support.dart';
 import 'platform_tools.dart';
 
 /// 是否使用进程内的 Dart ADB 实现：iOS 沙盒禁止创建子进程，无法运行 adb 可执行文件；
-/// Google Play 版同样不打包 adb / fastboot 可执行文件（其未按 16 KB 页对齐，商店拒收）。
+/// Android（Google Play 版）同样不打包 adb / fastboot 可执行文件（其未按 16 KB 页对齐，商店拒收）。
 /// Mac App Store 版仍运行随 App 打包的 adb（沙盒允许执行包内的辅助程序）
-final bool adbInProcess = Platform.isIOS || isPlayStoreBuild;
+final bool adbInProcess = Platform.isIOS || Platform.isAndroid;
 
 /// 是否支持 fastboot（需要 fastboot 可执行文件，商店版本不提供）
 final bool fastbootSupported = !adbInProcess;
@@ -22,7 +22,7 @@ AdbHost get adbHost => _host ??= AdbHost(_PrefsAdbHostStore());
 
 /// 执行一条 adb 命令。
 ///
-/// 桌面端 / Android 官网版调用 adb 可执行文件；商店版本（iOS / Google Play）由 [AdbHost] 在进程内模拟同样的
+/// 桌面端调用 adb 可执行文件；商店版本（iOS / Google Play）由 [AdbHost] 在进程内模拟同样的
 /// 命令行语义与输出格式，各功能页无需区分平台。
 Future<ProcessResult> runAdb(List<String> args) {
   if (adbInProcess) {
