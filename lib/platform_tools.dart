@@ -9,9 +9,10 @@ import 'platform_support.dart';
 /// （windows/runner/main.cpp）。Mac App Store 版不打包 adb（见 adb_runner.dart 的 adbInProcess）
 const String storeAdbPort = '15037';
 
-/// 解析 adb / fastboot 可执行文件路径。
+/// 解析 adb / fastboot 可执行文件路径（Windows / Linux 使用；iOS、Android、macOS
+/// 由 Dart 在进程内实现 ADB，见 adb_runner.dart 的 adbInProcess）。
 ///
-/// macOS 上从 Finder 启动的 GUI 应用拿不到 shell 的 PATH（不含 /opt/homebrew/bin 等），
+/// Linux 上从桌面环境启动的应用可能拿不到 shell 的 PATH，
 /// 直接 Process.run('adb') 会找不到命令，所以需要按常见安装位置主动查找。
 String get adbPath => _adbPath ??= _resolveTool('adb');
 String get fastbootPath => _fastbootPath ??= _resolveTool('fastboot');
@@ -53,17 +54,13 @@ String _resolveTool(String name) {
   if (isMicrosoftStoreBuild) {
     return '${File(Platform.resolvedExecutable).parent.path}\\$name.exe';
   }
-  if (!Platform.isMacOS && !Platform.isLinux) {
+  if (!Platform.isLinux) {
     return name;
   }
 
-  // 随应用打包的 platform-tools：
-  // macOS 为 WearBox.app/Contents/Resources/platform-tools，
-  // Linux 为可执行文件同目录下的 platform-tools（见 linux/scripts/build_linux.sh）
-  final Directory exeDir = File(Platform.resolvedExecutable).parent;
-  final String bundled = Platform.isLinux
-      ? '${exeDir.path}/platform-tools'
-      : '${exeDir.parent.path}/Resources/platform-tools';
+  // 随应用打包的 platform-tools：可执行文件同目录下的 platform-tools（见 linux/scripts/build_linux.sh）
+  final String bundled =
+      '${File(Platform.resolvedExecutable).parent.path}/platform-tools';
   final Map<String, String> env = Platform.environment;
   final String home = env['HOME'] ?? '';
   final List<String> dirs = <String>[
@@ -72,11 +69,8 @@ String _resolveTool(String name) {
     if (env['ANDROID_SDK_ROOT'] != null)
       '${env['ANDROID_SDK_ROOT']}/platform-tools',
     ...?env['PATH']?.split(':'),
-    '/opt/homebrew/bin',
     '/usr/local/bin',
-    '/opt/homebrew/share/android-commandlinetools/platform-tools',
-    '/usr/local/share/android-commandlinetools/platform-tools',
-    '$home/Library/Android/sdk/platform-tools',
+    '/home/linuxbrew/.linuxbrew/bin',
     '$home/Android/Sdk/platform-tools',
     '$home/platform-tools',
     '/usr/bin',

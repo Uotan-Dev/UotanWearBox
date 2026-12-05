@@ -18,10 +18,9 @@ void startWindowDrag() {
 /// Google Play 版：Android 只发布 Google Play 版
 final bool isPlayStoreBuild = !kIsWeb && Platform.isAndroid;
 
-/// Mac App Store 版（以 `--dart-define=MAC_APP_STORE=true` 构建，运行在 App 沙盒中，
+/// Mac App Store 版：macOS 只发布 Mac App Store 版（运行在 App 沙盒中，不打包 adb / fastboot，
 /// 见 macos/scripts/build_mac_app_store.sh）
-final bool isMacAppStoreBuild =
-    !kIsWeb && Platform.isMacOS && const bool.fromEnvironment('MAC_APP_STORE');
+final bool isMacAppStoreBuild = !kIsWeb && Platform.isMacOS;
 
 /// Microsoft Store 版（以 `--dart-define=MS_STORE=true` 构建并打包为 MSIX，
 /// 见 windows/scripts/build_msix.ps1）

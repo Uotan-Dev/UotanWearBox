@@ -6,7 +6,7 @@ class MainFlutterWindow: NSWindow {
   private(set) var usbTransport: UsbTransport?
 
   override func awakeFromNib() {
-    // 调用 adb/fastboot 时子进程提前退出会触发 SIGPIPE，默认行为是直接杀死整个应用；
+    // 向已断开的 socket（如网络 ADB 连接中途断开）写入会触发 SIGPIPE，默认行为是直接杀死整个应用；
     // 忽略后写入会返回 EPIPE，由 Dart 侧的 try/catch 正常处理。
     signal(SIGPIPE, SIG_IGN)
 
@@ -31,7 +31,7 @@ class MainFlutterWindow: NSWindow {
     super.awakeFromNib()
   }
 
-  /// Android File Transfer 及其菜单栏常驻的 Agent。它们会独占 USB 连接的安卓设备，导致 adb 无法识别
+  /// Android File Transfer 及其菜单栏常驻的 Agent。它们会独占 USB 连接的安卓设备，导致无法识别手表
   private static let androidFileTransferBundleIds: Set<String> = [
     "com.google.android.mtpagent",
     "com.google.android.mtpviewer",

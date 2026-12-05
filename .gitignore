@@ -44,8 +44,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Android platform-tools (downloaded by macos/scripts/bundle_platform_tools.sh)
-/macos/platform-tools/
 # Android platform-tools (downloaded by windows/scripts/bundle_platform_tools.ps1)
 /windows/platform-tools/
 # Android platform-tools (downloaded by linux/scripts/bundle_platform_tools.sh)

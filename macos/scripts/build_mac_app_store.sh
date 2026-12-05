@@ -1,12 +1,9 @@
 #!/bin/sh
-# 构建 Mac App Store 版（App 沙盒）并导出可上传的 .pkg。
+# 构建 macOS 版（Mac App Store 版，App 沙盒）并导出可上传的 .pkg。
 #
-# 与官网版的区别：
-#   - Dart：--dart-define=MAC_APP_STORE=true（隐藏应用内更新下载与应用中心，
-#     使用 App 内的 ADB / fastboot 实现，导出默认保存到「下载」）
-#   - 签名：Runner/MacAppStore.entitlements（开启沙盒）
-#   - 不打包 adb / fastboot 可执行文件，ADB 与 fastboot 由 Dart 通过 USB 直接实现
-#     （lib/usb、lib/adb、lib/fastboot；见 bundle_platform_tools.sh）
+# macOS 只发布 Mac App Store 版：普通的 flutter build macos 产物与此相同（沙盒、Release.entitlements、
+# 不打包 adb / fastboot，ADB 与 fastboot 由 Dart 通过 USB 直接实现，见 lib/usb、lib/adb、lib/fastboot）。
+# 本脚本负责用团队证书归档并导出 App Store Connect 所需的 .pkg。
 #
 # 用法（在仓库根目录）：
 #   macos/scripts/build_mac_app_store.sh            归档并导出 build/macos/mas/export/*.pkg
@@ -20,8 +17,8 @@ OUT="$ROOT/build/macos/mas"
 ARCHIVE="$OUT/WearBox.xcarchive"
 
 cd "$ROOT"
-# 生成带 MAC_APP_STORE 的 Flutter 构建配置（Flutter/ephemeral/Flutter-Generated.xcconfig）
-"$FLUTTER" build macos --release --config-only --dart-define=MAC_APP_STORE=true
+# 生成 Flutter 构建配置（Flutter/ephemeral/Flutter-Generated.xcconfig）
+"$FLUTTER" build macos --release --config-only
 
 rm -rf "$ARCHIVE"
 xcodebuild \
@@ -32,8 +29,6 @@ xcodebuild \
   -allowProvisioningUpdates \
   DEVELOPMENT_TEAM="$TEAM_ID" \
   CODE_SIGN_IDENTITY="Apple Development" \
-  WEARBOX_ENTITLEMENTS=Runner/MacAppStore.entitlements \
-  WEARBOX_MAC_APP_STORE=YES \
   archive
 
 if [ "$1" = "--archive" ]; then

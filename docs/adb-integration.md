@@ -14,28 +14,22 @@ import 'adb_runner.dart';
 final ProcessResult result = await runAdb(<String>['devices']);
 ```
 
-桌面端与 Android 上二者等价于 `Process.run(adbPath, args, environment: toolEnvironment)`；iOS 上见下文「iOS：进程内 ADB」。
+Windows / Linux 上二者等价于 `Process.run(adbPath, args, environment: toolEnvironment)`；iOS、Android、macOS 不运行 adb / fastboot 可执行文件，见下文「进程内 ADB 与 fastboot」。
 
 解析规则：
 
 - **Windows**：直接返回 `adb` / `fastboot`，依赖 PATH（或与程序同目录的 platform-tools）。Microsoft Store 版（`MS_STORE`）固定使用 exe 同目录随包安装的 `adb.exe` / `fastboot.exe`，adb 服务端口为 15037，App 退出时由 `windows/runner/main.cpp` 执行 `kill-server`。
-- **macOS / Linux**：从 Finder 等 GUI 方式启动的应用拿不到 shell 的 PATH，因此按以下顺序查找第一个存在的文件：
-  1. 应用包内置：`<App>.app/Contents/Resources/platform-tools`
+- **Linux**：从桌面环境启动的应用可能拿不到 shell 的 PATH，因此按以下顺序查找第一个存在的文件：
+  1. 随应用打包：可执行文件同目录下的 `platform-tools`
   2. `$ANDROID_HOME/platform-tools`、`$ANDROID_SDK_ROOT/platform-tools`
   3. 进程环境中的 `PATH`
-  4. 常见安装位置：`/opt/homebrew/bin`、`/usr/local/bin`、Homebrew android-commandlinetools、`~/Library/Android/sdk/platform-tools`、`~/Android/Sdk/platform-tools`、`~/platform-tools`、`/usr/bin`
+  4. 常见安装位置：`/usr/local/bin`、Linuxbrew、`~/Android/Sdk/platform-tools`、`~/platform-tools`、`/usr/bin`
   5. 都找不到时回退为裸命令名
 - 解析结果在首次访问时缓存，进程生命周期内不再重新查找。
 
-### macOS 内置 platform-tools
+### macOS 不打包 platform-tools
 
-[macos/scripts/bundle_platform_tools.sh](../macos/scripts/bundle_platform_tools.sh) 已作为 Xcode 构建阶段「Bundle platform-tools」接入 Runner 工程：
-
-1. 若 `macos/platform-tools/` 中没有 `adb` / `fastboot`，则从 Google 下载 `platform-tools-latest-darwin.zip`
-2. 用 `codesign` 校验二进制的 TeamIdentifier 为 Google（`EQHXZ8M8AV`），不通过则构建失败
-3. 用 `ditto` 复制进 `.app/Contents/Resources/platform-tools`，保留原有签名
-
-`macos/platform-tools/` 已加入 `.gitignore`。如需强制更新版本，删除该目录后重新构建即可。
+macOS 只发布 Mac App Store 版，不打包 Google 的 adb / fastboot：其静态链接的 LLVM libunwind 引用了非公开 API `__dyld_find_unwind_sections`，App Store 审核拒收（Guideline 2.5.1）。macOS 上的 ADB 与 fastboot 由 Dart 在进程内实现，见下文。
 
 ## 设备枚举与信息采集
 
@@ -114,25 +108,29 @@ Future<ProcessResult?> _runAdb(List<String> args) async {
 
 用户输入 `IP:端口` 后执行 `adb connect <target>`，连接成功后设备会出现在 `adb devices` 中，由轮询自动识别。电脑与手表需处于同一子网。
 
-## iOS：进程内 ADB
+## 进程内 ADB 与 fastboot（iOS / Android / macOS）
 
-源码：[lib/adb/](../lib/adb/)、[lib/adb_runner.dart](../lib/adb_runner.dart)
+源码：[lib/adb/](../lib/adb/)、[lib/fastboot/](../lib/fastboot/)、[lib/usb/](../lib/usb/)、[lib/adb_runner.dart](../lib/adb_runner.dart)
 
-iOS 沙盒禁止创建子进程，无法运行 adb 可执行文件，因此 iOS 版用纯 Dart 实现了 ADB 主机端协议，`runAdb` 会把命令行参数交给 `AdbHost` 模拟执行，输出格式与桌面 adb 保持一致，各功能页无需区分平台。
+iOS 沙盒禁止创建子进程；Android 不打包 adb（未按 16 KB 页对齐，Google Play 拒收）；macOS 不打包 adb / fastboot（引用非公开 API，App Store 拒收）。因此这三个平台用纯 Dart 实现了 ADB 主机端协议，`runAdb` 会把命令行参数交给 `AdbHost` 模拟执行，输出格式与桌面 adb 保持一致，各功能页无需区分平台（`adbInProcess`）。
 
 | 文件 | 说明 |
 | :--- | :--- |
 | `adb_protocol.dart` | 24 字节消息头编解码（CNXN / AUTH / OPEN / OKAY / WRTE / CLSE） |
 | `adb_key.dart` | 2048 位 RSA 密钥生成、token 签名、Android 格式公钥（adbkey.pub） |
-| `adb_connection.dart` | TCP 连接、认证、多路复用流、shell v2（区分 stdout/stderr/退出码）、sync（STAT/LIST/SEND/RECV） |
-| `adb_host.dart` | 模拟 `devices`、`connect`、`disconnect`、`-s`、`shell`、`push`、`pull`（含目录）、`install`、`reboot` |
+| `adb_connection.dart` | 传输层（TCP / USB）、认证、多路复用流、shell v2（区分 stdout/stderr/退出码）、sync（STAT/LIST/SEND/RECV） |
+| `adb_host.dart` | 模拟 `devices`、`connect`、`disconnect`、`-s`、`shell`、`push`、`pull`（含目录）、`install`、`reboot`；macOS 上 `devices` 会自动连接 USB 设备 |
+| `usb/usb_transport.dart` + `macos/Runner/UsbTransport.swift` | macOS：通过 IOUSBLib 打开设备的 ADB（类 0xff / 子类 0x42 / 协议 1）或 fastboot（协议 3）接口收发数据。App 沙盒的 `device.usb` 只允许 `IOUSBInterfaceUserClientV3`，不能使用 IOUSBHost 框架 |
+| `fastboot/fastboot_client.dart` | macOS：模拟 `devices`、`getvar`、`flash`（A/B 槽位、逻辑分区先 resize）、`--disable-verity` / `--disable-verification`、`--set-active`、`reboot` |
+| `fastboot/sparse_image.dart` | 超过设备 `max-download-size` 的镜像拆分为多段 sparse 镜像（单元测试：`test/sparse_image_test.dart`） |
 
 要点：
 
-- 仅支持传统网络调试（`adb tcpip 5555` / 「ADB 调试（网络）」）。Android 11+「无线调试」需要配对码（SPAKE2）+ TLS，暂不支持，连接时会给出提示
+- 网络连接仅支持传统网络调试（`adb tcpip 5555` / 「ADB 调试（网络）」）。Android 11+「无线调试」需要配对码（SPAKE2）+ TLS，暂不支持，连接时会给出提示
 - 密钥首次使用时在后台 isolate 生成，保存在 SharedPreferences（`adb_host_key`）；首次连接需在手表上点「允许」
 - 连接过的设备记录在 `adb_known_targets`，App 回到前台或轮询时自动静默重连（只接受已授权的设备）
 - `install` 先推送到 `/data/local/tmp` 再执行 `pm install`，结束后删除临时文件
-- fastboot 需要 USB，iOS 上隐藏刷机工具，`runFastboot` 直接返回失败
-- 导出文件（截屏、录屏、提取 APK、文件管理下载）保存在 App 文稿目录，在「文件」App ›「我的 iPhone」›「柚坛手表助手」中可见
+- USB 连接只在 macOS 上提供；iOS 与 Android 只能通过网络连接，隐藏刷机工具（`fastbootSupported`），`runFastboot` 直接返回失败
+- macOS 上 USB 设备被其他程序（自行运行的 adb、Android File Transfer）占用时无法打开，首页会提示用户退出这些程序
+- iOS 上导出文件（截屏、录屏、提取 APK、文件管理下载）保存在 App 文稿目录，在「文件」App ›「我的 iPhone」›「柚坛手表助手」中可见；macOS 默认保存到「下载」
 - 协议单元测试：`flutter test test/adb_host_test.dart`（内置一个模拟 adbd，会校验 RSA 签名与公钥格式）

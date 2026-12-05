@@ -12,7 +12,7 @@
   - **Windows**：Visual Studio，含「使用 C++ 的桌面开发」工作负载
   - **macOS**：Xcode + CocoaPods
   - **Linux**：`clang`、`cmake`、`ninja-build`、`pkg-config`、`libgtk-3-dev`
-- 调试用的 Android platform-tools（`adb` / `fastboot`）。macOS 构建会自动下载并内置，其他平台需自行加入 PATH。
+- 调试用的 Android platform-tools（`adb` / `fastboot`）：Windows / Linux 需自行加入 PATH 或运行对应的 bundle 脚本；iOS、Android、macOS 版在 App 内实现 ADB，不需要。
 
 ## 本地运行
 
@@ -66,8 +66,9 @@ powershell -ExecutionPolicy Bypass -File windows/scripts/build_msix.ps1
 ### macOS 发布注意
 
 - Bundle ID：`com.gnayoah.wearbox`，产品名：`Uotan WearBox`（见 `macos/Runner/Configs/AppInfo.xcconfig`）
-- 构建阶段「Bundle platform-tools」会把经过签名校验的 adb / fastboot 打包进 `Contents/Resources/platform-tools`，详见 [adb-integration.md](adb-integration.md#macos-内置-platform-tools)
-- 应用需要执行外部进程，修改 entitlements 时注意不要开启会阻止子进程执行的沙盒限制
+- macOS 只发布 Mac App Store 版：App 沙盒（`Runner/Release.entitlements`），不打包 adb / fastboot，ADB 与 fastboot 在 App 内通过 USB 实现，详见 [adb-integration.md](adb-integration.md#进程内-adb-与-fastbootios--android--macos)
+- 上架包用 `macos/scripts/build_mac_app_store.sh` 归档并导出 `.pkg`，上传前按 [AGENTS.md](../AGENTS.md) 中 Mac App Store 一节检查
+- 构建阶段「Strip resource bundle signatures」在 Release 中去掉插件资源包的独立签名（否则 ITMS-90284），不要删除
 
 ## 版本号
 

@@ -13,12 +13,12 @@ import 'platform_tools.dart';
 /// 是否使用进程内的 Dart ADB 实现：
 /// - iOS 沙盒禁止创建子进程，无法运行 adb 可执行文件；
 /// - Android（Google Play 版）不打包 adb / fastboot 可执行文件（其未按 16 KB 页对齐，商店拒收）；
-/// - Mac App Store 版不打包 Google 的 adb / fastboot（其静态链接的 libunwind 引用了
-///   非公开 API，审核拒收），改由 Dart 通过 USB（lib/usb）或网络直接与设备通信。
+/// - macOS（只发布 Mac App Store 版）不打包 Google 的 adb / fastboot（其静态链接的 libunwind
+///   引用了非公开 API，审核拒收），改由 Dart 通过 USB（lib/usb）或网络直接与设备通信。
 final bool adbInProcess =
     Platform.isIOS || Platform.isAndroid || isMacAppStoreBuild;
 
-/// fastboot 是否由进程内的 Dart 实现通过 USB 完成（Mac App Store 版）
+/// fastboot 是否由进程内的 Dart 实现通过 USB 完成（macOS）
 final bool fastbootInProcess = isMacAppStoreBuild;
 
 /// 是否支持 fastboot（iOS 与 Android 无法通过 USB 连接设备，不提供）

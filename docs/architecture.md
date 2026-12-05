@@ -22,7 +22,7 @@ lib/
 └── l10n/                  # 多语言资源与生成代码（见 localization.md）
 ```
 
-平台目录 `windows/`、`macos/`、`linux/` 为 Flutter 生成的宿主工程，除 macOS 的 platform-tools 打包脚本外基本未做改动。
+平台目录 `windows/`、`macos/`、`linux/` 为 Flutter 生成的宿主工程，macOS 另有 USB 传输（`macos/Runner/UsbTransport.swift`）与 Mac App Store 打包脚本（`macos/scripts/`）。
 
 ## 启动流程
 
