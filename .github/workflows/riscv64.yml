@@ -101,19 +101,17 @@ jobs:
           P="$(echo "$RUNNER_TEMP"/engine/flutter-riscv64-linux-*)"
           ls -la "$P"
 
-          mkdir -p "$C/pkg" "$AE/common" "$AE/linux-riscv64/flutter_linux" \
-            "$AE/linux-riscv64-release/flutter_linux" "$AE/linux-riscv64-profile"
-          # 与社区包 install.sh 相同：release 目录放引擎，linux-riscv64 放宿主工具
-          cp -a "$P/libflutter_linux_gtk.so" "$AE/linux-riscv64-release/"
-          for f in gen_snapshot impellerc font-subset frontend_server_aot.dart.snapshot icudtl.dat; do
-            [ -f "$P/$f" ] && cp -a "$P/$f" "$AE/linux-riscv64-release/"
-          done
-          for f in gen_snapshot impellerc font-subset; do
-            [ -f "$P/$f" ] && cp -a "$P/$f" "$AE/linux-riscv64/"
-          done
+          mkdir -p "$C/pkg" "$AE/common" "$AE/linux-riscv64" \
+            "$AE/linux-riscv64-release" "$AE/linux-riscv64-profile"
+          # linux-riscv64 是宿主工具目录（icudtl.dat、gen_snapshot、impellerc 等从这里取），
+          # linux-riscv64-release 放 release 引擎；社区包里的文件两处都放一份，避免缺文件
           for d in linux-riscv64 linux-riscv64-release; do
-            [ -d "$P/shader_lib" ] && cp -a "$P/shader_lib" "$AE/$d/"
-            cp -a "$P/flutter_linux/"*.h "$AE/$d/flutter_linux/"
+            for f in "$P"/*; do
+              case "$(basename "$f")" in
+                dart-sdk|install.sh|README.txt) ;;
+                *) cp -a "$f" "$AE/$d/" ;;
+              esac
+            done
           done
           cp -a "$P/dart-sdk" "$C/dart-sdk"
 
