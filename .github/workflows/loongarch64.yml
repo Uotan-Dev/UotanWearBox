@@ -1,0 +1,144 @@
+# 构建龙芯 loongarch64（新世界 / loong64）AppImage，与 linux.yml（x86_64 / aarch64）相互独立。
+# - 手动运行（Actions → LoongArch64 AppImage → Run workflow）：产物在本次运行的 Artifacts 中下载
+# - 推送 v* 标签：额外上传到同名 Release（Release 不存在时创建为草稿）
+#
+# Flutter 官方不支持龙芯，使用社区移植的 SDK，在 QEMU 模拟的 Debian loong64 容器中原生构建，速度较慢。
+# AppImage 官方没有 loongarch64 版 runtime，这里在 Alpine loong64 容器中从源码编译
+# type2-runtime（与官方相同的静态编译方式），再用 x86_64 版 appimagetool 打包。
+name: LoongArch64 AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-loong64:
+    name: AppImage (loongarch64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      SDK_TAG: v3.46.0-1.0.pre-327
+      SDK_FILE: flutter-sdk-linux-loong64-3.46.0-1.0.pre-327-69c87127a40b.tar.xz
+      SDK_SHA256: 44c3de9444bd9aa895452d174da4ffbfad92f2b2f11c67d54807d0265e67c57c
+      IMAGE: ghcr.io/loong64/debian:trixie
+      RUNTIME_REV: fedfad51acc2860b2916a1eef32ba4a500ff31ef
+      RUNTIME_IMAGE: ghcr.io/loong64/alpine:3.21
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: loong64
+
+      - name: Cache AppImage runtime (loongarch64)
+        id: runtime-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/runtime
+          key: appimage-runtime-loongarch64-${{ env.RUNTIME_REV }}
+
+      - name: Build AppImage runtime (loongarch64)
+        if: steps.runtime-cache.outputs.cache-hit != 'true'
+        run: |
+          SRC="$RUNNER_TEMP/type2-runtime"
+          git clone https://github.com/AppImage/type2-runtime.git "$SRC"
+          git -C "$SRC" checkout "$RUNTIME_REV"
+          # 官方脚本只识别 x86_64 / i686 / aarch64 / armhf，补上 loongarch64
+          sed -i 's/^elif \[\[ "\$runtime" =~ x86-64 \]\]; then/elif [[ "$runtime" =~ LoongArch ]]; then\n    architecture=loongarch64\n&/' \
+            "$SRC/scripts/build-runtime.sh"
+          grep -n -A1 LoongArch "$SRC/scripts/build-runtime.sh"
+          # 依赖与官方 scripts/docker/Dockerfile 一致（Alpine 上 mimalloc 包名为 mimalloc2-dev）
+          docker run --rm --platform linux/loong64 -v "$SRC:/src" -w /src "$RUNTIME_IMAGE" sh -euxc '
+            apk add --no-cache \
+              bash alpine-sdk util-linux strace file autoconf automake libtool xz \
+              eudev-dev gettext-dev linux-headers meson \
+              zstd-dev zstd-static zlib-dev zlib-static clang musl-dev mimalloc2-dev
+            bash scripts/common/install-dependencies.sh
+            bash scripts/build-runtime.sh
+            chown -R '"$(id -u):$(id -g)"' /src/out
+          '
+          mkdir -p "$RUNNER_TEMP/runtime"
+          cp "$SRC/out/runtime-loongarch64" "$RUNNER_TEMP/runtime/"
+
+      - name: Check AppImage runtime
+        run: |
+          file "$RUNNER_TEMP/runtime/runtime-loongarch64"
+          file "$RUNNER_TEMP/runtime/runtime-loongarch64" | grep -q 'LoongArch'
+
+      - name: Cache Flutter SDK archive
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/sdk
+          key: flutter-loong64-${{ env.SDK_FILE }}
+
+      - name: Download Flutter SDK (loong64)
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk"
+          cd "$RUNNER_TEMP/sdk"
+          if [ ! -f "$SDK_FILE" ]; then
+            curl -fsSL -o "$SDK_FILE" \
+              "https://github.com/Flutter-Dart-loong64/flutter-loong64-releases/releases/download/$SDK_TAG/$SDK_FILE"
+          fi
+          echo "$SDK_SHA256  $SDK_FILE" | sha256sum -c -
+
+      - name: Build Flutter app in loong64 container
+        run: |
+          docker run --rm --platform linux/loong64 \
+            -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/sdk:/sdk:ro" \
+            -e SDK_FILE -w /src "$IMAGE" bash -euxc '
+              uname -m
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                ca-certificates curl git unzip xz-utils file \
+                clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-14-dev
+              tar -xf "/sdk/$SDK_FILE" -C /opt
+              export PATH="/opt/flutter/bin:$PATH"
+              git config --global --add safe.directory "*"
+              flutter config --no-analytics --enable-linux-desktop --enable-loong64
+              flutter --version
+              TARGET_ARCH=loongarch64 BUILD_ONLY=1 sh linux/scripts/build_linux.sh
+              file build/linux/loong64/release/bundle/watch_assistant
+              chown -R '"$(id -u):$(id -g)"' /src
+            '
+
+      - name: Package AppImage
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          TARGET_ARCH=loongarch64 PACKAGE_ONLY=1 \
+            APPIMAGETOOL="$RUNNER_TEMP/appimagetool" \
+            APPIMAGE_RUNTIME="$RUNNER_TEMP/runtime/runtime-loongarch64" \
+            sh linux/scripts/build_linux.sh
+          file dist/*.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UotanWearBox-linux-loongarch64
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-loong64
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Upload to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --title "$TAG" --notes ""
+          fi
+          gh release upload "$TAG" dist/*.AppImage --clobber
