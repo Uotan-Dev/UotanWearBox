@@ -58,8 +58,9 @@ s = pathlib.Path("ohos/build-profile.json5").read_text(encoding="utf-8")
 if "compileSdkVersion" not in s:
     sub("ohos/build-profile.json5", r'("compatibleSdkVersion":\s*"[^"]*",)',
         r'\1\n        "compileSdkVersion": "26.0.0",')
+# 手机、平板、电脑（2in1）
 sub("ohos/entry/src/main/module.json5", r'"deviceTypes":\s*\[[^\]]*\]',
-    '"deviceTypes": ["phone", "tablet"]')
+    '"deviceTypes": ["phone", "tablet", "2in1"]')
 
 # 应用名（AppScope 的 app_name）与桌面图标名（entry 的 EntryAbility_label），中文系统显示中文名
 names = {"base": "Uotan WearBox", "en_US": "Uotan WearBox", "zh_CN": "柚坛手表助手"}
