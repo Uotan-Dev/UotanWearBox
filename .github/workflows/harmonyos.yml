@@ -31,6 +31,9 @@ jobs:
       CLT_SHA256_AB: c454ffa7ebb318dbf70dff8b7a1281de565cec3751c5b498f40f7f9500872fe6
       # Command Line Tools 解压后约 7 GB，放到空间更大的 /mnt
       TOOLS: /mnt/ohos
+      # gitcode 上的 flutter_packages 含 Git LFS 文件（示例视频），pub 拉取 git 依赖时
+      # 下载 LFS 会被拒绝；构建用不到这些文件，跳过
+      GIT_LFS_SKIP_SMUDGE: '1'
     steps:
       - uses: actions/checkout@v4
 
